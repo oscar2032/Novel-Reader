@@ -28,7 +28,7 @@ button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:n
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input[type=text],input[type=search],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .main{background:var(--acc);color:var(--onacc);font-weight:600}.alt{background:var(--card);border:1px solid var(--line)}.bad{color:#b3261e}[data-skin=dark] .bad{color:#ff9d94}
-.wrap{max-width:760px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(72px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 .tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
 h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.soft{color:var(--soft);font-size:14px}
 [hidden]{display:none!important}
@@ -50,7 +50,9 @@ h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.
 .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:0;border-bottom:1px solid var(--line);padding:13px 4px}
 .row>span:first-child:not(.cov),.row>.gr{flex:1;overflow-wrap:anywhere}.row small{flex:none}.row.now{color:var(--acc);font-weight:700}
 .bar{height:4px;border-radius:2px;background:var(--line);margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.back{margin-left:-14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px max(0px,calc(50% - 300px)) max(4px,env(safe-area-inset-bottom))}#bar button{display:grid;justify-items:center;gap:2px;font-size:13px;line-height:1.3;padding:6px 0;min-height:52px}
+.menu .row:last-child{border:0}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:6px 0 10px}.seg button{flex:1;min-height:40px;padding:4px 8px}.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .seg.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .cov{display:flex;width:100%;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;overflow:hidden;color:#fff;box-shadow:inset 6px 0 #00000026,inset 7px 0 #ffffff24,0 2px 6px #0003;position:relative}
@@ -62,6 +64,7 @@ h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;margin-top:14px}summary::after{content:"▾";margin-left:8px;color:var(--soft)}details[open]>summary::after{content:"▴"}
 </style>
 <main id="view" class="wrap"></main>
+<nav id="bar" aria-label="功能" hidden></nav>
 <style>
 #read{max-width:760px;margin:auto;padding:calc(76px + env(safe-area-inset-top)) var(--pad,22px) calc(110px + env(safe-area-inset-bottom));font-size:var(--fs,19px);line-height:var(--lh,1.9)}
 #read h1{font-size:1.45em;line-height:1.35;margin-bottom:1.5em}
@@ -206,39 +209,40 @@ const serCover=s=>cover([s.id,...volsOf(s.id).map(v=>v.id)].find(i=>C[i]),s.name
 const pct=v=>{if(!v.last)return 0;let a=0,t=0,hit=0;for(const c of v.ch){if(c.id===v.last)hit=a+c.n*((v.pos[c.id]||{}).r||0);a+=c.n}t=a||1;return Math.min(100,Math.round(hit/t*100))};
 const chName=(v,id)=>(v.ch.find(c=>c.id===id)||{}).t||'';
 /* ---------- 畫面 ---------- */
+const ico=p=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const BAR={search:['搜尋','<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'],import:['匯入','<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16"/>'],imgs:['插圖','<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l5-4 3 2.5 3-3 3.5 3.5"/>'],style:['顯示','<path d="M4 18L9 6l5 12M5.6 14h6.8M15.5 18l2.7-7 2.8 7"/>'],bak:['備份','<path d="M4 8a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 11v5M9.8 13.8L12 16l2.2-2.2"/>'],menu:['更多','<g fill="currentColor"><circle cx="5" cy="12" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="19" cy="12" r="1.1"/></g>']};
+function drawBar(){const l=R.v==='shelf'?S.length?['search','import','style','bak']:[]:R.v==='ser'?['search','import','style','menu']:R.v==='vol'?['search','imgs','style','menu']:[];$('bar').hidden=!l.length;$('bar').innerHTML=l.map(k=>'<button data-a="'+k+'">'+ico(BAR[k][1])+BAR[k][0]+'</button>').join('')}
 let R={v:'shelf'},T=null,tab='ch',hold={};
 async function go(r,keep){flush();hold[R.v+(R.id||'')]=scrollY;R=r;const rd=r.v==='read';
   for(const i of['read','hudT','hudB','prog'])$(i).hidden=!rd;view.hidden=rd;hud(false);cut=false;
   if(r.v==='shelf')shelf();else if(r.v==='ser')series(r.id);else if(r.v==='vol')volume(r.id);else return chapter(r);
   scrollTo(0,keep?hold[r.v+(r.id||'')]||0:0)}
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent),alone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let off='';
-function shelf(){
+function shelf(){drawBar();
   const last=V.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0],ls=last&&S.find(s=>s.id===last.sid);
   const warn=(ios&&!alone?'<p class="tip"><b>請先加到主畫面再匯入小說。</b><br>按 Safari 的分享按鈕，選「加入主畫面」，再從主畫面的圖示打開。在 Safari 裡匯入的書，主畫面版看不到。</p>':'')+(idb?'':'<p class="soft" style="margin-bottom:14px">這個瀏覽器目前不能存檔，關閉頁面後書會消失。</p>');
-  if(!S.length){view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+'<div class="empty">'+spines('書架',['第一卷','第二卷','第三卷','第四卷','第五卷','第六卷','第七卷'])+'<p style="margin-bottom:16px;font-size:18px">書架還是空的</p><button class="main" data-a="import">匯入 txt 小說</button><ol><li>從「檔案」選 txt，可以一次選多卷，也可以選整套合成的一個檔。</li><li>輸入系列名稱，確認分好的卷和章節。</li><li>書只存在這支手機裡，txt 原檔請留著。</li></ol><button data-a="restore">還原進度備份</button><p class="soft" data-off>'+off+'</p></div>';return}
-  view.innerHTML='<div class="top"><h1>輕小說書架</h1><button class="main" data-a="import">匯入</button></div>'+warn+
+  if(!S.length){view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+'<div class="empty">'+spines('書架',['第一卷','第二卷','第三卷','第四卷','第五卷','第六卷','第七卷'])+'<p style="margin-bottom:16px;font-size:18px">書架還是空的</p><button class="main" data-a="import">匯入 txt 小說</button><ol><li>從「檔案」選 txt，可以一次選多卷，也可以選整套合成的一個檔。</li><li>輸入作品名稱，確認分好的卷和章節。</li><li>書只存在這支手機裡，txt 原檔請留著。</li></ol><button data-a="restore">還原進度備份</button><p class="soft" data-off>'+off+'</p></div>';return}
+  view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+
   (last?'<button class="go main" data-a="cont" data-id="'+last.id+'"><span>繼續閱讀・'+pct(last)+'%</span><b>'+esc(ls?.name)+' '+esc(last.name)+'</b><span>'+esc(chName(last,last.last))+'</span></button>':'')+
   '<div class="shelf">'+S.slice().sort((a,b)=>Math.max(0,...volsOf(b.id).map(v=>v.read||0))-Math.max(0,...volsOf(a.id).map(v=>v.read||0))||b.at-a.at).map(s=>{const l=volsOf(s.id),r=l.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0];
     return'<button class="ser" data-a="ser" data-id="'+s.id+'">'+serCover(s)+'<b>'+esc(s.name)+'</b><small>'+l.length+' 卷・'+(r?'讀到'+esc(r.name):'還沒開始讀')+'</small></button>'}).join('')+'</div>'+
-  '<div class="tools" style="margin-top:34px"><button class="alt" data-a="search">在所有書中搜尋</button><button class="alt" data-a="bak">備份與還原</button><button class="alt" data-a="style">顯示設定</button></div><p class="soft" data-off>'+off+'</p>'}
-function series(id){const s=S.find(x=>x.id===id);if(!s)return go({v:'shelf'});
-  view.innerHTML='<button data-a="shelf" style="margin-left:-14px">‹ 書架</button><div class="head">'+serCover(s)+'<h1>'+esc(s.name)+'</h1></div>'+
-  volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'">'+cover(v.id,v.name,s.name)+'<span class="gr"><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')+
-  '<div class="tools"><button class="alt" data-a="search">在這個系列中搜尋</button><button class="alt" data-a="import">匯入其他卷</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="cover">更換封面</button><button class="alt" data-a="editSer">改名或刪除</button></div>'}
-function volume(id){const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
+  '<p class="soft" data-off style="margin-top:34px">'+off+'</p>'}
+function series(id){drawBar();const s=S.find(x=>x.id===id);if(!s)return go({v:'shelf'});
+  view.innerHTML='<button class="back" data-a="shelf">‹ 書架</button><div class="head">'+serCover(s)+'<h1>'+esc(s.name)+'</h1></div>'+
+  volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'">'+cover(v.id,v.name,s.name)+'<span class="gr"><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')}
+function volume(id){drawBar();const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
   const row=c=>'<button class="row'+(c.id===v.last?' now':'')+'" data-a="ch" data-id="'+c.id+'"><span>'+esc(c.t)+'</span><small>'+(c.id===v.last?'讀到這裡':'')+'</small></button>';
   const m=v.ch.filter(c=>!c.g),x=v.ch.filter(c=>c.g),marks=v.marks||[];
-  view.innerHTML='<button data-a="ser" data-id="'+v.sid+'" style="margin-left:-14px">‹ '+esc(s?.name)+'</button><div class="head">'+cover(v.id,v.name,s?.name)+'<h1>'+esc(v.name)+'</h1></div>'+
+  view.innerHTML='<button class="back" data-a="ser" data-id="'+v.sid+'">‹ '+esc(s?.name)+'</button><div class="head">'+cover(v.id,v.name,s?.name)+'<h1>'+esc(v.name)+'</h1></div>'+
   '<button class="main" style="width:100%" data-a="cont" data-id="'+v.id+'">'+(v.last?'繼續讀：'+esc(chName(v,v.last)):'開始閱讀')+'</button>'+
   '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
   (tab==='ch'?m.map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)||!m.length?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':''):
-   marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按右上角的「書籤」。</p>')+
-  '<div class="tools"><button class="alt" data-a="search">在這一卷中搜尋</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="cover">更換封面</button>'+(v.last?'<button class="alt" data-a="clr">清除閱讀進度</button>':'')+'<button class="alt" data-a="editVol">改名或刪除</button></div>'}
+   marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按右上角的「書籤」。</p>')}
 /* ---------- 閱讀 ---------- */
 let urls=[],cut=false,ready=false;
 const vol=()=>V.find(v=>v.id===R.id);
 async function chapter(r){
-  ready=false;const v=vol(),i=v.ch.findIndex(c=>c.id===r.c),c=v.ch[i];if(!c)return go({v:'vol',id:r.id});
+  ready=false;drawBar();const v=vol(),i=v.ch.findIndex(c=>c.id===r.c),c=v.ch[i];if(!c)return go({v:'vol',id:r.id});
   if(!T||T.id!==v.id)T=await get('texts',v.id);
   urls.forEach(URL.revokeObjectURL);urls=[];
   const ims={};for(const m of(await all('imgs')).filter(m=>m.vid===v.id)){const u=URL.createObjectURL(new Blob([m.buf],{type:m.type}));urls.push(u);ims[m.n]=u}
@@ -273,14 +277,14 @@ const work=(buf,n,enc)=>{const d=decode(buf,enc);return{enc:d.enc,peek:d.text.re
 const ENC={'utf-8':'Unicode（UTF-8）','utf-16le':'Unicode（UTF-16）','utf-16be':'Unicode（UTF-16 BE）',gb18030:'GBK',big5:'Big5'};
 function importSheet(sel,name){
   const here=R.v==='ser'?R.id:'',g=name??(Q.map(q=>q.guess).find(Boolean)||''),same=S.find(s=>s.name===g);sel=sel??(here||same?.id||'');
-  sheet('匯入小說',(S.length?'<label>放進哪個系列<select id="impSel"><option value="">新的系列</option>'+S.map(s=>'<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label>':'')+
-  '<label id="impNew"'+(sel?' hidden':'')+'>系列名稱<input type="text" id="impName" value="'+esc(g)+'" placeholder="輸入書名" autocomplete="off"></label>'+
+  sheet('匯入小說',(S.length?'<label>放進哪部作品<select id="impSel"><option value="">新的作品</option>'+S.map(s=>'<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label>':'')+
+  '<label id="impNew"'+(sel?' hidden':'')+'>作品名稱<input type="text" id="impName" value="'+esc(g)+'" placeholder="輸入書名" autocomplete="off"></label>'+
   Q.map((q,i)=>'<div class="file"><b>'+esc(q.name)+'</b><p class="peek">'+esc(q.peek)+'…</p><label style="font-size:14px"><span style="flex:none">文字編碼</span><select data-enc="'+i+'" id="enc'+i+'">'+Object.entries(ENC).map(([k,n])=>'<option value="'+k+'"'+(k===q.enc?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
     (q.vols.length?q.vols.map((v,j)=>'<div><label><input type="checkbox" checked id="v'+i+'_'+j+'"><span><b>'+esc(v.name)+'</b>　'+v.ch.length+' 章</span></label><details><summary>看章節'+(v.auto?'（沒找到標題，依字數分段）':'')+'</summary><ol>'+v.ch.map(c=>'<li>'+(c.g?'特典・':'')+esc(c.t)+'</li>').join('')+'</ol></details></div>').join(''):'<p class="bad">這個檔案裡沒有找到文字</p>')+'</div>').join('')+
-  '<p class="soft">預覽文字是亂碼的話，請換一種編碼。同系列已有同名的卷時會更新內容，並保留進度。</p><button class="main" data-a="doImport">放上書架</button>')}
+  '<p class="soft">預覽文字是亂碼的話，請換一種編碼。同一部作品已有同名的卷時會更新內容，並保留進度。</p><button class="main" data-a="doImport">放上書架</button>')}
 async function doImport(btn){
   let sid=$('impSel')?.value||'';const name=$('impName').value.trim();
-  if(!sid){if(!name){$('impName').focus();return toast('請先輸入系列名稱')}sid=S.find(s=>s.name===name)?.id}
+  if(!sid){if(!name){$('impName').focus();return toast('請先輸入作品名稱')}sid=S.find(s=>s.name===name)?.id}
   const pickd=[];Q.forEach((q,i)=>q.vols.forEach((v,j)=>$('v'+i+'_'+j).checked&&pickd.push(v)));if(!pickd.length)return toast('請至少勾選一卷');
   btn.disabled=true;btn.textContent='存檔中…';
   try{
@@ -296,7 +300,7 @@ async function addImgs(fs){const v=vol();let n=0,bad=0;for(const f of fs){const 
     try{await put('imgs',{id:v.id+'/'+ +m[1],vid:v.id,n:+m[1],type:f.type||'image/jpeg',buf:await f.arrayBuffer()});n++}catch{bad++}}
   toast('已加入 '+n+' 張插圖'+(bad?'，'+bad+' 張沒有編號或存不進去':''));if(R.v==='read')chapter({...R,exact:1})}
 /* ---------- 搜尋 ---------- */
-function searchSheet(){sheet('搜尋','<form id="sf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input type="search" id="sq" placeholder="輸入要找的文字" aria-label="搜尋文字"><button class="main">搜尋</button></form><div id="sr"></div>');$('sq').focus()}
+function searchSheet(){sheet(R.v==='shelf'?'在所有作品中搜尋':R.v==='ser'?'在作品中搜尋':'在這一卷中搜尋','<form id="sf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input type="search" id="sq" placeholder="輸入要找的文字" aria-label="搜尋文字"><button class="main">搜尋</button></form><div id="sr"></div>');$('sq').focus()}
 let hits=[];
 async function doSearch(q){q=q.trim();if(!q)return;const l=R.v==='shelf'?V:R.v==='ser'?volsOf(R.id):[vol()];hits=[];$('sr').innerHTML='<p class="soft">搜尋中…</p>';let more=false;const ql=q.toLowerCase();
   o:for(const v of l){const t=await get('texts',v.id);if(!t)continue;for(const c of v.ch){const ps=t.ch[c.id]||[];for(let i=0;i<ps.length;i++){const k=ps[i].toLowerCase().indexOf(ql);if(k<0)continue;if(hits.length>=200){more=true;break o}hits.push({id:v.id,c:c.id,p:i,a:ps[i].slice(Math.max(0,k-14),k),m:ps[i].slice(k,k+q.length),z:ps[i].slice(k+q.length,k+q.length+30),w:(l.length>1?v.name+'・':'')+c.t})}}}
@@ -326,9 +330,11 @@ async function delVol(id){await del('kv','cover/'+id);await del('texts',id);for(
 const act={
   close:()=>dlg.close(),cover:()=>C[R.id]?sheet('更換封面','<button class="main" data-a="covPick">選擇圖片</button><button class="alt bad" data-a="covDel">移除封面</button>'):$('pickCov').click(),
   covPick:()=>{dlg.close();$('pickCov').click()},covDel:async()=>{await del('kv','cover/'+R.id);await load();dlg.close();redraw()},
+  menu:()=>{const v=R.v==='vol'&&vol(),l=[['cover','更換封面'],...(v?[['editCh','整理章節'],...(v.last?[['clr','清除閱讀進度']]:[]),['editVol','改名或刪除']]:[['editSer','改名或刪除']])];
+    sheet(v?v.name:S.find(s=>s.id===R.id).name,'<div class="menu">'+l.map(([a,n])=>'<button class="row" data-m data-a="'+a+'"><span>'+n+'</span></button>').join('')+'</div>')},
   clr:()=>sheet('清除這一卷的閱讀進度？','<p>這一卷會變回還沒開始讀，每一章的位置都會清掉。小說和書籤會保留。</p><button class="main" data-a="clrYes">清除進度</button>'),
   clrYes:async()=>{const v=vol();dirty=null;v.pos={};v.last=null;v.read=0;await put('vols',v);dlg.close();volume(v.id);toast('已清除閱讀進度')},
-  bak:()=>sheet('備份與還原','<p>換手機，或書架不小心被清掉時，可以用備份找回讀到哪裡。</p><p class="soft">備份檔裡有閱讀位置、書籤和顯示設定，沒有小說內文、插圖和封面，所以 txt 原檔也要留著。</p><button class="main" data-a="backup">備份：存成檔案</button><button class="alt" data-a="restore">還原：讀取備份檔</button><p class="soft">還原前請先匯入同一本 txt，系列名稱和卷名要一樣。</p>'),shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
+  bak:()=>sheet('備份與還原','<p>換手機，或書架不小心被清掉時，可以用備份找回讀到哪裡。</p><p class="soft">備份檔裡有閱讀位置、書籤和顯示設定，沒有小說內文、插圖和封面，所以 txt 原檔也要留著。</p><button class="main" data-a="backup">備份：存成檔案</button><button class="alt" data-a="restore">還原：讀取備份檔</button><p class="soft">還原前請先匯入同一本 txt，作品名稱和卷名要一樣。</p>'),shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
   import:()=>$('pick').click(),imgs:()=>$('pickImg').click(),restore:()=>$('pickBak').click(),backup,search:searchSheet,style:styleSheet,doImport,
   cont:b=>{const v=V.find(v=>v.id===b.dataset.id);go({v:'read',id:v.id,c:v.last||v.ch[0].id,exact:1})},ch:b=>go({v:'read',id:R.id,c:b.dataset.id}),
   toc:()=>{tab='ch';go({v:'vol',id:R.id},1)},next:()=>step(1),prev:()=>step(-1),tab:b=>{tab=b.dataset.id;volume(R.id)},
@@ -339,15 +345,15 @@ const act={
   editCh,merge:b=>merge(b.dataset.id),saveCt:async()=>{const v=vol();dlg.querySelectorAll('[data-ct]').forEach(e=>{const c=v.ch.find(c=>c.id===e.dataset.ct);if(e.value.trim())c.t=e.value.trim()});await put('vols',v);dlg.close();volume(v.id);toast('已儲存')},
   cutmode:()=>{cut=!cut;hud(false);toast(cut?'點一下要當作新章節開頭的那一段':'已取消分章')},
   cutyes:b=>{dlg.close();split(+b.dataset.id)},
-  editSer:()=>{const s=S.find(s=>s.id===R.id);sheet('改名或刪除','<label>系列名稱<input type="text" id="en" value="'+esc(s.name)+'"></label><button class="main" data-a="saveSer">儲存</button><button class="alt bad" data-a="ask" data-id="dropSer">刪除整個系列</button>')},
+  editSer:()=>{const s=S.find(s=>s.id===R.id);sheet('改名或刪除','<label>作品名稱<input type="text" id="en" value="'+esc(s.name)+'"></label><button class="main" data-a="saveSer">儲存</button><button class="alt bad" data-a="ask" data-id="dropSer">刪除整部作品</button>')},
   saveSer:async()=>{const s=S.find(s=>s.id===R.id),n=$('en').value.trim();if(!n)return;s.name=n;await put('series',s);dlg.close();series(s.id)},
-  editVol:()=>{const v=vol();sheet('改名或刪除','<label>卷名<input type="text" id="en" value="'+esc(v.name)+'"></label><label>所屬系列<select id="es">'+S.map(s=>'<option value="'+s.id+'"'+(s.id===v.sid?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><button class="main" data-a="saveVol">儲存</button><button class="alt bad" data-a="ask" data-id="dropVol">刪除這一卷</button>')},
+  editVol:()=>{const v=vol();sheet('改名或刪除','<label>卷名<input type="text" id="en" value="'+esc(v.name)+'"></label><label>所屬作品<select id="es">'+S.map(s=>'<option value="'+s.id+'"'+(s.id===v.sid?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><button class="main" data-a="saveVol">儲存</button><button class="alt bad" data-a="ask" data-id="dropVol">刪除這一卷</button>')},
   saveVol:async()=>{const v=vol(),n=$('en').value.trim();if(!n)return;v.name=n;v.sid=$('es').value;await put('vols',v);dlg.close();volume(v.id)},
   ask:b=>{b.dataset.a=b.dataset.id;b.textContent='再按一次確定刪除（書籤和進度也會刪掉）'},
   dropVol:async()=>{const v=vol();dirty=null;await delVol(v.id);await load();dlg.close();go(volsOf(v.sid).length?{v:'ser',id:v.sid}:{v:'shelf'})},
   dropSer:async()=>{const id=R.id;dirty=null;for(const v of volsOf(id))await delVol(v.id);await del('kv','cover/'+id);await del('series',id);await load();dlg.close();go({v:'shelf'})}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){act[b.dataset.a](b);return}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if('m'in b.dataset)dlg.close();act[b.dataset.a](b);return}
   if(e.target===dlg)return dlg.close();
   if(R.v==='read'&&!dlg.open&&!e.target.closest('.hud')&&!String(getSelection())){
     const p=cut&&e.target.closest('#read [data-i]');if(p){cut=false;sheet('從這裡開始新的一章？','<p>'+esc(p.textContent.slice(0,60))+'</p><button class="main" data-a="cutyes" data-id="'+p.dataset.i+'">分成新的一章</button>');return}

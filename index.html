@@ -17,6 +17,7 @@
 <style>
 :root{--bg:#f3ead6;--card:#fbf5e7;--ink:#2b2620;--soft:#6d6252;--line:#dccfb4;--acc:#1f4e79;--onacc:#fff;--hit:#f6d978;color-scheme:light}
 :root[data-skin=white]{--bg:#fff;--card:#f5f5f3;--ink:#1c1c1c;--soft:#626262;--line:#dededa}
+:root[data-skin=blue]{--bg:#dce8f2;--card:#eaf2f8;--ink:#1d2833;--soft:#4d5d6b;--line:#b9cbda}
 :root[data-skin=dark]{--bg:#16181b;--card:#22252a;--ink:#d3cfc7;--soft:#98948c;--line:#363a41;--acc:#8fbbe6;--onacc:#10202f;--hit:#6a5718;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -64,6 +65,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 #hudT{top:0;padding-top:calc(4px + env(safe-area-inset-top));border-bottom:1px solid var(--line)}#hudB{bottom:0;border-top:1px solid var(--line);padding-bottom:calc(10px + env(safe-area-inset-bottom));justify-content:space-between}
 #hudT span{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .off#hudT{transform:translateY(-105%);visibility:hidden}.off#hudB{transform:translateY(105%);visibility:hidden}
+#markBtn{display:flex;align-items:center;gap:6px}#markBtn path{fill:none}#markBtn[aria-pressed=true]{color:var(--acc);font-weight:600}#markBtn[aria-pressed=true] path{fill:currentColor}
 #prog{position:fixed;left:0;bottom:0;height:3px;background:var(--acc);z-index:6;width:0}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,620px);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
 dialog::backdrop{background:#0008}
@@ -78,7 +80,7 @@ mark{background:var(--hit);color:inherit}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:88%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;font-size:15px}
 .ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 </style>
-<div id="hudT" class="hud off" hidden><button data-a="toc">‹ 目錄</button><span id="hudName"></span><button data-a="mark" id="markBtn">加書籤</button></div>
+<div id="hudT" class="hud off" hidden><button data-a="toc">‹ 目錄</button><span id="hudName"></span><button data-a="mark" id="markBtn" aria-pressed="false" aria-label="書籤"><svg width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.5 1.5h12v16.5l-6-4.6-6 4.6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>書籤</button></div>
 <article id="read" hidden></article>
 <div id="hudB" class="hud off" hidden><button data-a="prev">上一章</button><button data-a="cutmode">分章</button><button data-a="style">顯示設定</button><button data-a="next">下一章</button></div>
 <div id="prog" hidden></div>
@@ -176,7 +178,7 @@ const volsOf=id=>V.filter(v=>v.sid===id);
 const st={skin:'sepia',fs:19,lh:1.9,font:'sans',pad:22,gap:.55};
 try{Object.assign(st,JSON.parse(localStorage.getItem('reader-style')||'{}'))}catch{}
 const SER='"Noto Serif TC","Songti TC",PMingLiU,serif',SANS='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
-function applyStyle(){const r=document.documentElement;r.dataset.skin=st.skin;document.querySelector('meta[name=theme-color]').content={sepia:'#f3ead6',white:'#ffffff',dark:'#16181b'}[st.skin];r.style.setProperty('--fs',st.fs+'px');r.style.setProperty('--lh',st.lh);r.style.setProperty('--pad',st.pad+'px');r.style.setProperty('--gap',st.gap+'em');
+function applyStyle(){const r=document.documentElement;r.dataset.skin=st.skin;document.querySelector('meta[name=theme-color]').content={sepia:'#f3ead6',white:'#ffffff',blue:'#dce8f2',dark:'#16181b'}[st.skin];r.style.setProperty('--fs',st.fs+'px');r.style.setProperty('--lh',st.lh);r.style.setProperty('--pad',st.pad+'px');r.style.setProperty('--gap',st.gap+'em');
   read.style.fontFamily=st.font==='serif'?SER:SANS;
   if(st.font==='serif'&&!$('gf')){const l=document.createElement('link');l.id='gf';l.rel='stylesheet';l.crossOrigin='anonymous';l.href='https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap';document.head.append(l)}
   try{localStorage.setItem('reader-style',JSON.stringify(st))}catch{}}
@@ -203,11 +205,11 @@ function shelf(){
   (last?'<button class="go main" data-a="cont" data-id="'+last.id+'"><span>繼續閱讀・'+pct(last)+'%</span><b>'+esc(ls?.name)+' '+esc(last.name)+'</b><span>'+esc(chName(last,last.last))+'</span></button>':'')+
   '<div class="shelf">'+S.slice().sort((a,b)=>Math.max(0,...volsOf(b.id).map(v=>v.read||0))-Math.max(0,...volsOf(a.id).map(v=>v.read||0))||b.at-a.at).map(s=>{const l=volsOf(s.id),r=l.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0];
     return'<button class="ser" data-a="ser" data-id="'+s.id+'">'+spines(s.name,l.map(v=>v.name))+'<b>'+esc(s.name)+'</b><small>'+l.length+' 卷・'+(r?'讀到'+esc(r.name):'還沒開始讀')+'</small></button>'}).join('')+'</div>'+
-  '<div class="tools" style="margin-top:34px"><button class="alt" data-a="search">搜尋全部的書</button><button class="alt" data-a="backup">備份進度</button><button class="alt" data-a="restore">還原進度</button><button class="alt" data-a="style">顯示設定</button></div><p class="soft" data-off>'+off+'</p>'}
+  '<div class="tools" style="margin-top:34px"><button class="alt" data-a="search">在所有書中搜尋</button><button class="alt" data-a="backup">備份進度</button><button class="alt" data-a="restore">還原進度</button><button class="alt" data-a="style">顯示設定</button></div><p class="soft" data-off>'+off+'</p>'}
 function series(id){const s=S.find(x=>x.id===id);if(!s)return go({v:'shelf'});
   view.innerHTML='<button data-a="shelf" style="margin-left:-14px">‹ 書架</button><h1 style="margin:4px 0 18px">'+esc(s.name)+'</h1>'+
   volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'"><span><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')+
-  '<div class="tools"><button class="alt" data-a="search">搜尋這個系列</button><button class="alt" data-a="import">匯入其他卷</button><button class="alt" data-a="editSer">改名或刪除</button></div>'}
+  '<div class="tools"><button class="alt" data-a="search">在這個系列中搜尋</button><button class="alt" data-a="import">匯入其他卷</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="editSer">改名或刪除</button></div>'}
 function volume(id){const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
   const row=c=>'<button class="row'+(c.id===v.last?' now':'')+'" data-a="ch" data-id="'+c.id+'"><span>'+esc(c.t)+'</span><small>'+(c.id===v.last?'讀到這裡':'')+'</small></button>';
   const m=v.ch.filter(c=>!c.g),x=v.ch.filter(c=>c.g),marks=v.marks||[];
@@ -215,8 +217,8 @@ function volume(id){const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});co
   '<button class="main" style="width:100%" data-a="cont" data-id="'+v.id+'">'+(v.last?'繼續讀：'+esc(chName(v,v.last)):'開始閱讀')+'</button>'+
   '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
   (tab==='ch'?m.map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)||!m.length?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':''):
-   marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按「加書籤」。</p>')+
-  '<div class="tools"><button class="alt" data-a="search">搜尋這一卷</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="editVol">改名或刪除</button></div>'}
+   marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按右上角的「書籤」。</p>')+
+  '<div class="tools"><button class="alt" data-a="search">在這一卷中搜尋</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="editVol">改名或刪除</button></div>'}
 /* ---------- 閱讀 ---------- */
 let urls=[],cut=false,ready=false;
 const vol=()=>V.find(v=>v.id===R.id);
@@ -245,7 +247,8 @@ const save=()=>{dirty=vol();save.t||=setTimeout(flush,400)};
 function flush(){clearTimeout(save.t);save.t=0;if(dirty){const d=dirty;dirty=null;put('vols',d).catch(()=>toast('進度沒有存成功，手機空間可能不足'))}}
 let raf=0;addEventListener('scroll',()=>{if(R.v==='read'&&!raf)raf=requestAnimationFrame(()=>{raf=0;track();if(!$('hudT').classList.contains('off')&&Math.abs(scrollY-hudY)>60)hud(false)})},{passive:true});
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
-let hudY=0;const hud=on=>{hudY=scrollY;for(const i of['hudT','hudB'])$(i).classList.toggle('off',!on)};
+const markState=()=>{const e=topPara(70);$('markBtn').setAttribute('aria-pressed',!!e&&vol().marks.some(m=>m.c===R.c&&m.p===+e.dataset.i))};
+let hudY=0;const hud=on=>{hudY=scrollY;if(on)markState();for(const i of['hudT','hudB'])$(i).classList.toggle('off',!on)};
 const step=d=>{const v=vol(),c=v.ch[v.ch.findIndex(c=>c.id===R.c)+d];c?go({v:'read',id:v.id,c:c.id}):toast(d>0?'已經是最後一章':'已經是第一章')};
 /* ---------- 匯入 ---------- */
 let Q=[];
@@ -285,7 +288,7 @@ async function doSearch(q){q=q.trim();if(!q)return;const l=R.v==='shelf'?V:R.v==
   if($('sr'))$('sr').innerHTML='<p class="soft">'+(hits.length?(more?'只列出前 200 筆':'找到 '+hits.length+' 筆'):'沒有找到「'+esc(q)+'」')+'</p>'+hits.map((h,i)=>'<button class="row" data-a="hit" data-id="'+i+'"><span>'+esc(h.a)+'<mark>'+esc(h.m)+'</mark>'+esc(h.z)+'<br><small>'+esc(h.w)+'</small></span></button>').join('')}
 /* ---------- 設定、整理、備份 ---------- */
 const seg=(k,o)=>'<div class="seg">'+o.map(([v,n])=>'<button data-a="st" data-k="'+k+'" data-id="'+v+'" aria-pressed="'+(String(st[k])===String(v))+'">'+n+'</button>').join('')+'</div>';
-const styleSheet=()=>sheet('顯示設定','<div class="set"><span>背景</span>'+seg('skin',[['sepia','米黃'],['white','白'],['dark','深色']])+'</div><div class="set"><span>字級</span><div class="seg"><button data-a="fs" data-id="-1" aria-label="縮小">小一點</button><button disabled style="color:inherit">'+st.fs+'</button><button data-a="fs" data-id="1" aria-label="放大">大一點</button></div></div><div class="set"><span>行距</span>'+seg('lh',[[1.6,'緊'],[1.9,'中'],[2.2,'鬆']])+'</div><div class="set"><span>段距</span>'+seg('gap',[[0,'無'],[.55,'中'],[1.1,'大']])+'</div><div class="set"><span>邊界</span>'+seg('pad',[[16,'窄'],[22,'中'],[34,'寬']])+'</div><div class="set"><span>字型</span>'+seg('font',[['sans','黑體'],['serif','明體']])+'</div>');
+const styleSheet=()=>sheet('顯示設定','<div class="set"><span>背景</span>'+seg('skin',[['sepia','米黃'],['white','白'],['blue','淺藍'],['dark','深色']])+'</div><div class="set"><span>字級</span><div class="seg"><button data-a="fs" data-id="-1" aria-label="縮小">小一點</button><button disabled style="color:inherit">'+st.fs+'</button><button data-a="fs" data-id="1" aria-label="放大">大一點</button></div></div><div class="set"><span>行距</span>'+seg('lh',[[1.6,'緊'],[1.9,'中'],[2.2,'鬆']])+'</div><div class="set"><span>段距</span>'+seg('gap',[[0,'無'],[.55,'中'],[1.1,'大']])+'</div><div class="set"><span>邊界</span>'+seg('pad',[[16,'窄'],[22,'中'],[34,'寬']])+'</div><div class="set"><span>字型</span>'+seg('font',[['sans','黑體'],['serif','明體']])+'</div>');
 function restyle(f){const v=R.v==='read'&&vol(),p=v&&v.pos[R.c];ready=false;f();applyStyle();if(p)restore(p);ready=true;const y=dlg.scrollTop;styleSheet();dlg.scrollTop=y}
 const editCh=()=>{const v=vol();sheet('整理章節','<p class="soft">改名後按「儲存名稱」。要把一章切成兩章，請在閱讀時點「分章」。</p>'+v.ch.map((c,i)=>'<div class="ed"><input type="text" data-ct="'+c.id+'" id="ct'+i+'" aria-label="章節名稱" value="'+esc(c.t)+'">'+(i?'<button data-a="merge" data-id="'+c.id+'">併入上一章</button>':'<span></span>')+'</div>').join('')+'<button class="main" data-a="saveCt">儲存名稱</button>')};
 async function saveBoth(v){await put('texts',T);await put('vols',v)}
@@ -307,7 +310,7 @@ const act={
   import:()=>$('pick').click(),imgs:()=>$('pickImg').click(),restore:()=>$('pickBak').click(),backup,search:searchSheet,style:styleSheet,doImport,
   cont:b=>{const v=V.find(v=>v.id===b.dataset.id);go({v:'read',id:v.id,c:v.last||v.ch[0].id,exact:1})},ch:b=>go({v:'read',id:R.id,c:b.dataset.id}),
   toc:()=>{tab='ch';go({v:'vol',id:R.id},1)},next:()=>step(1),prev:()=>step(-1),tab:b=>{tab=b.dataset.id;volume(R.id)},
-  mark:()=>{const e=topPara(70);if(!e)return;const v=vol(),p=+e.dataset.i,i=v.marks.findIndex(m=>m.c===R.c&&m.p===p);if(i>=0){v.marks.splice(i,1);toast('已移除書籤')}else{v.marks.push({c:R.c,p,s:(e.textContent||'插圖').slice(0,42)});toast('已加書籤')}save();flush();hud(false)},
+  mark:()=>{const e=topPara(70);if(!e)return;const v=vol(),p=+e.dataset.i,i=v.marks.findIndex(m=>m.c===R.c&&m.p===p);if(i>=0){v.marks.splice(i,1);toast('已移除書籤')}else{v.marks.push({c:R.c,p,s:(e.textContent||'插圖').slice(0,42)});toast('已在這一段加入書籤')}save();flush();markState()},
   mk:b=>{const k=vol().marks[b.dataset.id];go({v:'read',id:R.id,c:k.c,p:k.p,hl:1})},mkdel:b=>{const v=vol();v.marks.splice(b.dataset.id,1);save();flush();volume(v.id)},
   hit:b=>{const h=hits[b.dataset.id];dlg.close();go({v:'read',id:h.id,c:h.c,p:h.p,hl:1})},
   st:b=>restyle(()=>{const o=st[b.dataset.k];st[b.dataset.k]=typeof o==='number'?+b.dataset.id:b.dataset.id}),fs:b=>restyle(()=>st.fs=Math.min(32,Math.max(14,st.fs+ +b.dataset.id))),

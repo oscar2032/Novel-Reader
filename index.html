@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-skin="sepia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>輕小說書架</title>
+<meta name="description" content="可離線使用的 txt 小說閱讀器">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3ead6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小說書架">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f3ead6;--card:#fbf5e7;--ink:#2b2620;--soft:#6d6252;--line:#dccfb4;--acc:#1f4e79;--onacc:#fff;--hit:#f6d978;color-scheme:light}
+:root[data-skin=white]{--bg:#fff;--card:#f5f5f3;--ink:#1c1c1c;--soft:#626262;--line:#dededa}
+:root[data-skin=dark]{--bg:#16181b;--card:#22252a;--ink:#d3cfc7;--soft:#98948c;--line:#363a41;--acc:#8fbbe6;--onacc:#10202f;--hit:#6a5718;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=search],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.main{background:var(--acc);color:var(--onacc);font-weight:600}.alt{background:var(--card);border:1px solid var(--line)}.bad{color:#b3261e}[data-skin=dark] .bad{color:#ff9d94}
+.wrap{max-width:760px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(72px + env(safe-area-inset-bottom))}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.soft{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:8px;margin-bottom:18px}.top h1{flex:1}
+.go{display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:26px;border-radius:14px}
+.go b{display:block;font-size:19px;line-height:1.35}.go span{font-weight:400;font-size:14px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:26px 16px}
+.ser{padding:0;text-align:left;border-radius:4px;display:block;width:100%}
+.sp{display:flex;align-items:flex-end;height:148px;gap:2px;border-bottom:7px solid var(--line);overflow:hidden}
+.sp i{flex:0 1 27px;font-style:normal;font-size:13px;line-height:1;writing-mode:vertical-rl;padding:12px 0;display:flex;align-items:center;justify-content:flex-start;color:#fff;border-radius:2px 2px 0 0;overflow:hidden;white-space:nowrap;box-shadow:inset 3px 0 #ffffff2e,inset -2px 0 #0000002b}
+.ser b{display:block;margin-top:9px;font-size:17px;line-height:1.35}
+.empty{text-align:center;padding:10px 0}.empty .sp{max-width:330px;margin:0 auto 24px;height:190px;justify-content:center}.empty .sp i{flex-basis:32px}
+.empty ol{text-align:left;max-width:330px;margin:22px auto 0;padding-left:1.4em;color:var(--soft)}.empty li{margin:6px 0}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:0;border-bottom:1px solid var(--line);padding:13px 4px}
+.row>span:first-child{flex:1;overflow-wrap:anywhere}.row small{flex:none}.row.now{color:var(--acc);font-weight:700}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:6px 0 10px}.seg button{flex:1;min-height:40px;padding:4px 8px}.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;margin-top:14px}summary::after{content:"▾";margin-left:8px;color:var(--soft)}details[open]>summary::after{content:"▴"}
+</style>
+<main id="view" class="wrap"></main>
+<style>
+#read{max-width:760px;margin:auto;padding:calc(76px + env(safe-area-inset-top)) var(--pad,22px) calc(110px + env(safe-area-inset-bottom));font-size:var(--fs,19px);line-height:var(--lh,1.9)}
+#read h1{font-size:1.45em;line-height:1.35;margin-bottom:1.5em}
+#read p{text-indent:2em;margin:0 0 var(--gap,.55em);overflow-wrap:anywhere;text-align:justify}
+#read p.hit{background:var(--hit)}#read p.cut{cursor:pointer;border-top:2px dashed var(--acc)}
+#read .noimg{text-indent:0;text-align:center;color:var(--soft);font-size:14px;margin:1em 0}
+#read img{display:block;max-width:100%;margin:1.2em auto;border-radius:4px}
+#read .end{margin-top:3em;display:grid;gap:10px;font-size:16px;line-height:1.5}
+.hud{position:fixed;left:0;right:0;z-index:5;background:var(--card);display:flex;align-items:center;gap:4px;padding:4px 8px;transition:transform .2s,visibility .2s}
+#hudT{top:0;padding-top:calc(4px + env(safe-area-inset-top));border-bottom:1px solid var(--line)}#hudB{bottom:0;border-top:1px solid var(--line);padding-bottom:calc(10px + env(safe-area-inset-bottom));justify-content:space-between}
+#hudT span{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.off#hudT{transform:translateY(-105%);visibility:hidden}.off#hudB{transform:translateY(105%);visibility:hidden}
+#prog{position:fixed;left:0;bottom:0;height:3px;background:var(--acc);z-index:6;width:0}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,620px);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog .in{padding:18px 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+dialog header{display:flex;align-items:center;justify-content:space-between}
+.set{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px}.set .seg{margin:0}
+.file{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.file label{display:flex;gap:10px;align-items:center;min-height:36px}.file input[type=checkbox]{width:22px;height:22px;flex:none}
+.file details summary{margin:0;font-weight:400;font-size:14px;color:var(--soft);min-height:36px}.file ol{margin:0;padding-left:2em;font-size:14px;max-height:220px;overflow:auto}
+.peek{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+mark{background:var(--hit);color:inherit}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:88%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;font-size:15px}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+<div id="hudT" class="hud off" hidden><button data-a="toc">‹ 目錄</button><span id="hudName"></span><button data-a="mark" id="markBtn">加書籤</button></div>
+<article id="read" hidden></article>
+<div id="hudB" class="hud off" hidden><button data-a="prev">上一章</button><button data-a="cutmode">分章</button><button data-a="style">顯示設定</button><button data-a="next">下一章</button></div>
+<div id="prog" hidden></div>
+<dialog id="dlg" aria-label="選單"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="pick" multiple accept=".txt,text/plain" hidden>
+<input type="file" id="pickImg" multiple accept="image/*" hidden>
+<input type="file" id="pickBak" accept=".json,application/json" hidden>
+
+<script>
+/* ---------- 文字解析（純函式，可單獨測試） ---------- */
+const NUM='0-9０-９零〇一二兩两三四五六七八九十百千';
+const toNum=s=>{s=s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(/^\d+$/.test(s))return +s;
+  const d={零:0,〇:0,一:1,二:2,兩:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};let t=0,n=0;
+  for(const c of s){if(c in d)n=d[c];else if(c in u){t+=(n||1)*u[c];n=0}}return t+n};
+const VOL=new RegExp('^第\\s*(['+NUM+']+)\\s*[卷部集冊册](?![分])');
+const CH=new RegExp('^(第\\s*['+NUM+']+\\s*[章話话回節节幕]|序[章幕言曲]?(?=$|[\\s　：:])|楔子|前言|終[章幕]|终[章幕]|尾[聲声]|[後后][記记]|幕[間间]|[間间]章|特典|番外|插[圖图](?=$|\\s)|目[錄录]$|chapter\\s*\\d+|prologue|epilogue|[0-9０-９]{1,3}$)','i');
+const AD=/wenku8|輕小說文庫|轻小说文库|^[◆◇★☆\s]{8,}$/i;
+const COMMON=new Set('的一是不了我在有人這这他她你來来到說说會会要就也沒没和為为上個个，。「」！？、');
+const IMG=/^[（(【\[]?\s*插[圖图]\s*0*(\d+)\s*[）)】\]]?$/;
+
+function decode(buf,force){
+  const b=new Uint8Array(buf);let e=force;
+  if(!e){
+    if(b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)e='utf-8';
+    else if(b[0]===0xFF&&b[1]===0xFE)e='utf-16le';
+    else if(b[0]===0xFE&&b[1]===0xFF)e='utf-16be';
+    else{let best=-1e9;const s=b.subarray(0,80000);
+      for(const c of['utf-8','gb18030','big5','utf-16le','utf-16be']){let t;try{t=new TextDecoder(c).decode(s)}catch{continue}
+        let k=0,bad=0;for(const x of t){if(COMMON.has(x))k++;else if(x==='\uFFFD'||x==='\0')bad++}
+        const v=(k-bad*4)/(t.length||1);if(v>best){best=v;e=c}}}
+  }
+  return{enc:e,text:new TextDecoder(e).decode(b).replace(/^\uFEFF/,'')};
+}
+const tidy=t=>t.replace(/[\s　]+/g,' ').trim()
+  .replace(/^(\d{1,2})月(\d{1,2})日\s*[（(]?星期(.)[）)]?\s*/,'$1/$2（$3） ').trim();
+
+function parse(text,fname){
+  const raw=text.split(/\r\n|\r|\n/).filter(l=>!AD.test(l)),base=(fname||'').replace(/\.[^.]*$/,'').trim();
+  const ind=l=>l.match(/^ */)[0].length,full=raw.filter(l=>l.trim());
+  /* A：標題縮排兩格、內文四格 */
+  const isA=l=>{const n=ind(l);return n>=1&&n<=2&&l.trim().length<=80&&l[n]!=='　'};
+  const nA=full.filter(isA).length,deep=full.filter(l=>ind(l)>=4).length;
+  const A=nA>0&&deep>full.length*.6&&nA<full.length*.2;
+  const isB=l=>{const t=l.trim();return t.length<=45&&!/[。！？!?，」』…；;]$/.test(t)&&(VOL.test(t)||CH.test(t))&&!/[。，]/.test(t)};
+  const test=A?isA:isB;
+  let sec=[{h:'',p:[]}];
+  for(const l of raw){if(!l.trim())continue;if(test(l))sec.push({h:l.replace(/[\s　]+/g,' ').trim(),p:[]});else sec.at(-1).p.push(l.replace(/^[\s　]+|[\s　]+$/g,''))}
+  const len=s=>s.p.reduce((a,x)=>a+x.length,0);
+  if(!len(sec[0]))sec.shift();else sec[0].h='';
+  /* 分卷 */
+  const vols=[];let cur=null;const first=s=>s.h.split(' ')[0],cnt={};
+  sec.forEach(s=>{if(s.h)cnt[first(s)]=(cnt[first(s)]||0)+1});
+  const open=(name,num)=>{cur=vols.find(v=>v.name===name);if(!cur)vols.push(cur={name,num,ch:[]})};
+  const fv=base.match(new RegExp('第\\s*(['+NUM+']+)\\s*[卷部集冊册]'));
+  const dflt=()=>open(fv?fv[0].replace(/\s/g,''):base||'全一卷',fv?toNum(fv[1]):null);
+  for(const s of sec){
+    const m=s.h.match(VOL);let t=s.h;
+    if(m){open(m[0].replace(/\s/g,''),toNum(m[1]));t=s.h.slice(m[0].length).trim()}
+    else if(A&&s.h.includes(' ')&&cnt[first(s)]>1&&!CH.test(s.h)&&vols.length){open(first(s),null);t=s.h.slice(first(s).length).trim()}
+    else if(!cur)dflt();
+    cur.ch.push({t,p:s.p});
+  }
+  for(const v of vols){
+    /* 書首目錄頁：同名標題後面又出現，前面那個幾乎沒內容 */
+    v.ch=v.ch.filter((c,i)=>!(len(c)<30&&!/插[圖图]/.test(c.t)&&(!c.t&&!c.p.length||/^目[錄录]/.test(c.t)||v.ch.some((d,j)=>j>i&&d.t===c.t))));
+    /* 整卷共同的副標題 */
+    const w=v.ch.map(c=>c.t.split(' '));
+    if(v.ch.length>1&&w.every(x=>x.length>1&&x[0]===w[0][0])&&!CH.test(v.ch[0].t)){v.name+=' '+w[0][0];v.ch.forEach(c=>c.t=c.t.slice(w[0][0].length).trim())}
+    /* 沒有標題或單章過長：依字數切 */
+    if(v.ch.length===1&&len(v.ch[0])>12000){const o=[];let n=1e9;for(const x of v.ch[0].p){if(n>=8000){o.push({t:'第 '+(o.length+1)+' 段',p:[]});n=0}o.at(-1).p.push(x);n+=x.length}v.ch=o;v.auto=true}
+    v.ch=v.ch.map((c,i)=>{const sp=/^(特典|番外)(篇)?[\s：:]/.test(c.t);return{id:'c'+i,g:sp?1:0,t:tidy(sp?c.t.replace(/^(特典|番外)(篇)?[\s：:]+/,''):c.t)||(i?'第 '+(i+1)+' 段':'卷首'),n:len(c),p:c.p}});
+  }
+  const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百]+\s*[卷部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
+  return{vols:vols.filter(v=>v.ch.length),guess:/^(第.*|全[集本卷]|\d+)$/.test(guess)?'':guess};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const view=$('view'),read=$('read'),dlg=$('dlg');
+/* ---------- 儲存 ---------- */
+let idb=null;const mem={series:new Map,vols:new Map,texts:new Map,imgs:new Map,kv:new Map};
+const openDB=()=>new Promise(r=>{try{const q=indexedDB.open('novel-reader',1);q.onupgradeneeded=()=>['series','vols','texts','imgs','kv'].forEach(s=>q.result.createObjectStore(s,{keyPath:'id'}));q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null)}catch{r(null)}});
+const tx=(s,m,f)=>new Promise((ok,no)=>{const t=idb.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)});
+const all=s=>idb?tx(s,'readonly',o=>o.getAll()):Promise.resolve([...mem[s].values()]);
+const get=(s,i)=>idb?tx(s,'readonly',o=>o.get(i)):Promise.resolve(mem[s].get(i));
+const put=(s,v)=>idb?tx(s,'readwrite',o=>o.put(v)):Promise.resolve(void mem[s].set(v.id,v));
+const del=(s,i)=>idb?tx(s,'readwrite',o=>o.delete(i)):Promise.resolve(void mem[s].delete(i));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let S=[],V=[];
+const load=async()=>{S=await all('series');V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at)};
+const volsOf=id=>V.filter(v=>v.sid===id);
+/* ---------- 顯示設定 ---------- */
+const st={skin:'sepia',fs:19,lh:1.9,font:'sans',pad:22,gap:.55};
+try{Object.assign(st,JSON.parse(localStorage.getItem('reader-style')||'{}'))}catch{}
+const SER='"Noto Serif TC","Songti TC",PMingLiU,serif',SANS='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+function applyStyle(){const r=document.documentElement;r.dataset.skin=st.skin;document.querySelector('meta[name=theme-color]').content={sepia:'#f3ead6',white:'#ffffff',dark:'#16181b'}[st.skin];r.style.setProperty('--fs',st.fs+'px');r.style.setProperty('--lh',st.lh);r.style.setProperty('--pad',st.pad+'px');r.style.setProperty('--gap',st.gap+'em');
+  read.style.fontFamily=st.font==='serif'?SER:SANS;
+  if(st.font==='serif'&&!$('gf')){const l=document.createElement('link');l.id='gf';l.rel='stylesheet';l.crossOrigin='anonymous';l.href='https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap';document.head.append(l)}
+  try{localStorage.setItem('reader-style',JSON.stringify(st))}catch{}}
+/* ---------- 小工具 ---------- */
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)};
+const sheet=(title,html)=>{dlg.innerHTML='<div class="in"><header><h2>'+esc(title)+'</h2><button data-a="close">關閉</button></header>'+html+'</div>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const COL=['#1f4e79','#8c2f39','#4a3f7a','#a2542a','#2f6f73','#6b2f5b','#75611c','#3a4a5a'];
+const color=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COL[h%COL.length]};
+const spines=(n,l)=>'<span class="sp" aria-hidden="true">'+l.slice(0,14).map((v,i)=>'<i style="background:'+color(n)+';height:'+(84+(i*37+v.length*11)%16)+'%">'+esc(v)+'</i>').join('')+'</span>';
+const pct=v=>{if(!v.last)return 0;let a=0,t=0,hit=0;for(const c of v.ch){if(c.id===v.last)hit=a+c.n*((v.pos[c.id]||{}).r||0);a+=c.n}t=a||1;return Math.min(100,Math.round(hit/t*100))};
+const chName=(v,id)=>(v.ch.find(c=>c.id===id)||{}).t||'';
+/* ---------- 畫面 ---------- */
+let R={v:'shelf'},T=null,tab='ch',hold={};
+async function go(r,keep){flush();hold[R.v+(R.id||'')]=scrollY;R=r;const rd=r.v==='read';
+  for(const i of['read','hudT','hudB','prog'])$(i).hidden=!rd;view.hidden=rd;hud(false);cut=false;
+  if(r.v==='shelf')shelf();else if(r.v==='ser')series(r.id);else if(r.v==='vol')volume(r.id);else return chapter(r);
+  scrollTo(0,keep?hold[r.v+(r.id||'')]||0:0)}
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent),alone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let off='';
+function shelf(){
+  const last=V.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0],ls=last&&S.find(s=>s.id===last.sid);
+  const warn=(ios&&!alone?'<p class="tip"><b>請先加到主畫面再匯入小說。</b><br>按 Safari 的分享按鈕，選「加入主畫面」，再從主畫面的圖示打開。在 Safari 裡匯入的書，主畫面版看不到。</p>':'')+(idb?'':'<p class="soft" style="margin-bottom:14px">這個瀏覽器目前不能存檔，關閉頁面後書會消失。</p>');
+  if(!S.length){view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+'<div class="empty">'+spines('書架',['第一卷','第二卷','第三卷','第四卷','第五卷','第六卷','第七卷'])+'<p style="margin-bottom:16px;font-size:18px">書架還是空的</p><button class="main" data-a="import">匯入 txt 小說</button><ol><li>從「檔案」選 txt，可以一次選多卷，也可以選整套合成的一個檔。</li><li>輸入系列名稱，確認分好的卷和章節。</li><li>書只存在這支手機裡，txt 原檔請留著。</li></ol><button data-a="restore">還原進度備份</button><p class="soft" data-off>'+off+'</p></div>';return}
+  view.innerHTML='<div class="top"><h1>輕小說書架</h1><button class="main" data-a="import">匯入</button></div>'+warn+
+  (last?'<button class="go main" data-a="cont" data-id="'+last.id+'"><span>繼續閱讀・'+pct(last)+'%</span><b>'+esc(ls?.name)+' '+esc(last.name)+'</b><span>'+esc(chName(last,last.last))+'</span></button>':'')+
+  '<div class="shelf">'+S.slice().sort((a,b)=>Math.max(0,...volsOf(b.id).map(v=>v.read||0))-Math.max(0,...volsOf(a.id).map(v=>v.read||0))||b.at-a.at).map(s=>{const l=volsOf(s.id),r=l.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0];
+    return'<button class="ser" data-a="ser" data-id="'+s.id+'">'+spines(s.name,l.map(v=>v.name))+'<b>'+esc(s.name)+'</b><small>'+l.length+' 卷・'+(r?'讀到'+esc(r.name):'還沒開始讀')+'</small></button>'}).join('')+'</div>'+
+  '<div class="tools" style="margin-top:34px"><button class="alt" data-a="search">搜尋全部的書</button><button class="alt" data-a="backup">備份進度</button><button class="alt" data-a="restore">還原進度</button><button class="alt" data-a="style">顯示設定</button></div><p class="soft" data-off>'+off+'</p>'}
+function series(id){const s=S.find(x=>x.id===id);if(!s)return go({v:'shelf'});
+  view.innerHTML='<button data-a="shelf" style="margin-left:-14px">‹ 書架</button><h1 style="margin:4px 0 18px">'+esc(s.name)+'</h1>'+
+  volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'"><span><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')+
+  '<div class="tools"><button class="alt" data-a="search">搜尋這個系列</button><button class="alt" data-a="import">匯入其他卷</button><button class="alt" data-a="editSer">改名或刪除</button></div>'}
+function volume(id){const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
+  const row=c=>'<button class="row'+(c.id===v.last?' now':'')+'" data-a="ch" data-id="'+c.id+'"><span>'+esc(c.t)+'</span><small>'+(c.id===v.last?'讀到這裡':'')+'</small></button>';
+  const m=v.ch.filter(c=>!c.g),x=v.ch.filter(c=>c.g),marks=v.marks||[];
+  view.innerHTML='<button data-a="ser" data-id="'+v.sid+'" style="margin-left:-14px">‹ '+esc(s?.name)+'</button><h1 style="margin:4px 0 14px">'+esc(v.name)+'</h1>'+
+  '<button class="main" style="width:100%" data-a="cont" data-id="'+v.id+'">'+(v.last?'繼續讀：'+esc(chName(v,v.last)):'開始閱讀')+'</button>'+
+  '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
+  (tab==='ch'?m.map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)||!m.length?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':''):
+   marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按「加書籤」。</p>')+
+  '<div class="tools"><button class="alt" data-a="search">搜尋這一卷</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="editVol">改名或刪除</button></div>'}
+/* ---------- 閱讀 ---------- */
+let urls=[],cut=false,ready=false;
+const vol=()=>V.find(v=>v.id===R.id);
+async function chapter(r){
+  ready=false;const v=vol(),i=v.ch.findIndex(c=>c.id===r.c),c=v.ch[i];if(!c)return go({v:'vol',id:r.id});
+  if(!T||T.id!==v.id)T=await get('texts',v.id);
+  urls.forEach(URL.revokeObjectURL);urls=[];
+  const ims={};for(const m of(await all('imgs')).filter(m=>m.vid===v.id)){const u=URL.createObjectURL(new Blob([m.buf],{type:m.type}));urls.push(u);ims[m.n]=u}
+  const ps=T.ch[c.id]||[],gal=/^插[圖图]$/.test(c.t),nx=v.ch[i+1];
+  const pic=n=>ims[n]?'<img src="'+ims[n]+'" alt="插圖 '+n+'">':'';
+  let h='<h1>'+esc(c.t)+'</h1>'+ps.map((p,k)=>{const m=p.match(IMG);return m?'<div data-i="'+k+'">'+(pic(+m[1])||'<p class="noimg">插圖 '+esc(m[1])+'（尚未加入）</p>')+'</div>':'<p data-i="'+k+'">'+esc(p)+'</p>'}).join('');
+  if(gal){const ks=Object.keys(ims).map(Number).sort((a,b)=>a-b);h+=ks.map(pic).join('')||'<p class="noimg">還沒有加入插圖。圖檔名稱要有編號，例如 007.jpg。</p><button class="alt" data-a="imgs">加入插圖</button>'}
+  h+='<div class="end">'+(nx?'<button class="main" data-a="next">下一章：'+esc(nx.t)+'</button>':'<p class="soft" style="text-indent:0;text-align:center">這一卷讀完了</p>')+'<button class="alt" data-a="toc">回目錄</button></div>';
+  read.innerHTML=h;$('hudName').textContent=c.t;
+  await Promise.all([...read.querySelectorAll('img')].map(m=>m.decode().catch(()=>{})));
+  const pos=v.pos[c.id];
+  if(r.p!=null){const e=read.querySelector('[data-i="'+r.p+'"]');if(e){scrollTo(0,e.getBoundingClientRect().top+scrollY-70);if(r.hl){e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),2500)}}}
+  else if(pos&&(r.exact||pos.r<.98))restore(pos);else scrollTo(0,0);
+  v.last=c.id;v.read=Date.now();ready=true;save();track()}
+const restore=pos=>{const e=pos.p!=null&&read.querySelector('[data-i="'+pos.p+'"]');if(!e)return scrollTo(0,0);const b=e.getBoundingClientRect();scrollTo(0,b.top+scrollY+b.height*pos.f-8)};
+const topPara=y=>{const l=read.querySelectorAll('[data-i]');let a=0,b=l.length-1;if(b<0)return null;while(a<b){const m=(a+b)>>1;if(l[m].getBoundingClientRect().bottom>y)b=m;else a=m+1}return l[a]};
+let dirty=null;
+function track(){if(R.v!=='read'||!ready)return;const h=document.documentElement.scrollHeight-innerHeight,r=h>4?Math.min(1,Math.max(0,scrollY/h)):1;$('prog').style.width=r*100+'%';
+  const v=vol(),e=topPara(8);if(!v)return;const b=e?.getBoundingClientRect();v.pos[R.c]=scrollY<4?{r:h>4?0:1}:{r,p:e?+e.dataset.i:null,f:b&&b.height?Math.max(0,Math.min(1,(8-b.top)/b.height)):0};v.read=Date.now();save()}
+const save=()=>{dirty=vol();save.t||=setTimeout(flush,400)};
+function flush(){clearTimeout(save.t);save.t=0;if(dirty){const d=dirty;dirty=null;put('vols',d).catch(()=>toast('進度沒有存成功，手機空間可能不足'))}}
+let raf=0;addEventListener('scroll',()=>{if(R.v==='read'&&!raf)raf=requestAnimationFrame(()=>{raf=0;track();if(!$('hudT').classList.contains('off')&&Math.abs(scrollY-hudY)>60)hud(false)})},{passive:true});
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+let hudY=0;const hud=on=>{hudY=scrollY;for(const i of['hudT','hudB'])$(i).classList.toggle('off',!on)};
+const step=d=>{const v=vol(),c=v.ch[v.ch.findIndex(c=>c.id===R.c)+d];c?go({v:'read',id:v.id,c:c.id}):toast(d>0?'已經是最後一章':'已經是第一章')};
+/* ---------- 匯入 ---------- */
+let Q=[];
+async function pickFiles(fs){Q=[];toast('讀取中…');for(const f of fs){const buf=await f.arrayBuffer();Q.push({name:f.name,buf,...work(buf,f.name)})}
+  Q.sort((a,b)=>(a.vols[0]?.num??1e6)-(b.vols[0]?.num??1e6));$('toast').hidden=true;importSheet()}
+const work=(buf,n,enc)=>{const d=decode(buf,enc);return{enc:d.enc,peek:d.text.replace(/\s+/g,' ').slice(60,150),...parse(d.text,n)}};
+const ENC={'utf-8':'Unicode（UTF-8）','utf-16le':'Unicode（UTF-16）','utf-16be':'Unicode（UTF-16 BE）',gb18030:'GBK',big5:'Big5'};
+function importSheet(sel,name){
+  const here=R.v==='ser'?R.id:'',g=name??(Q.map(q=>q.guess).find(Boolean)||''),same=S.find(s=>s.name===g);sel=sel??(here||same?.id||'');
+  sheet('匯入小說',(S.length?'<label>放進哪個系列<select id="impSel"><option value="">新的系列</option>'+S.map(s=>'<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label>':'')+
+  '<label id="impNew"'+(sel?' hidden':'')+'>系列名稱<input type="text" id="impName" value="'+esc(g)+'" placeholder="輸入書名" autocomplete="off"></label>'+
+  Q.map((q,i)=>'<div class="file"><b>'+esc(q.name)+'</b><p class="peek">'+esc(q.peek)+'…</p><label style="font-size:14px"><span style="flex:none">文字編碼</span><select data-enc="'+i+'" id="enc'+i+'">'+Object.entries(ENC).map(([k,n])=>'<option value="'+k+'"'+(k===q.enc?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+    (q.vols.length?q.vols.map((v,j)=>'<div><label><input type="checkbox" checked id="v'+i+'_'+j+'"><span><b>'+esc(v.name)+'</b>　'+v.ch.length+' 章</span></label><details><summary>看章節'+(v.auto?'（沒找到標題，依字數分段）':'')+'</summary><ol>'+v.ch.map(c=>'<li>'+(c.g?'特典・':'')+esc(c.t)+'</li>').join('')+'</ol></details></div>').join(''):'<p class="bad">這個檔案裡沒有找到文字</p>')+'</div>').join('')+
+  '<p class="soft">預覽文字是亂碼的話，請換一種編碼。同系列已有同名的卷時會更新內容，並保留進度。</p><button class="main" data-a="doImport">放上書架</button>')}
+async function doImport(btn){
+  let sid=$('impSel')?.value||'';const name=$('impName').value.trim();
+  if(!sid){if(!name){$('impName').focus();return toast('請先輸入系列名稱')}sid=S.find(s=>s.name===name)?.id}
+  const pickd=[];Q.forEach((q,i)=>q.vols.forEach((v,j)=>$('v'+i+'_'+j).checked&&pickd.push(v)));if(!pickd.length)return toast('請至少勾選一卷');
+  btn.disabled=true;btn.textContent='存檔中…';
+  try{
+    if(!sid){sid=uid();await put('series',{id:sid,name,at:Date.now()})}
+    const sn=S.find(s=>s.id===sid)?.name||name,pend=(await get('kv','pending'))?.v||[];let k=0;
+    for(const v of pickd){const o=V.find(x=>x.sid===sid&&x.name===v.name),id=o?.id||uid(),b=pend.find(p=>p.s===sn&&p.name===v.name);
+      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0};
+      await put('texts',{id,ch:Object.fromEntries(v.ch.map(c=>[c.id,c.p]))});await put('vols',rec)}
+    navigator.storage?.persist?.().catch(()=>{});T=null;await load();dlg.close();Q=[];
+    toast('已放上書架：'+pickd.length+' 卷');pickd.length===1?go({v:'vol',id:V.find(v=>v.sid===sid&&v.name===pickd[0].name).id}):go({v:'ser',id:sid});
+  }catch(e){btn.disabled=false;btn.textContent='放上書架';toast('存檔失敗，手機空間可能不足')}}
+async function addImgs(fs){const v=vol();let n=0,bad=0;for(const f of fs){const m=f.name.replace(/\.[^.]*$/,'').match(/(\d+)(?!.*\d)/);if(!m){bad++;continue}
+    try{await put('imgs',{id:v.id+'/'+ +m[1],vid:v.id,n:+m[1],type:f.type||'image/jpeg',buf:await f.arrayBuffer()});n++}catch{bad++}}
+  toast('已加入 '+n+' 張插圖'+(bad?'，'+bad+' 張沒有編號或存不進去':''));if(R.v==='read')chapter({...R,exact:1})}
+/* ---------- 搜尋 ---------- */
+function searchSheet(){sheet('搜尋','<form id="sf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input type="search" id="sq" placeholder="輸入要找的文字" aria-label="搜尋文字"><button class="main">搜尋</button></form><div id="sr"></div>');$('sq').focus()}
+let hits=[];
+async function doSearch(q){q=q.trim();if(!q)return;const l=R.v==='shelf'?V:R.v==='ser'?volsOf(R.id):[vol()];hits=[];$('sr').innerHTML='<p class="soft">搜尋中…</p>';let more=false;const ql=q.toLowerCase();
+  o:for(const v of l){const t=await get('texts',v.id);if(!t)continue;for(const c of v.ch){const ps=t.ch[c.id]||[];for(let i=0;i<ps.length;i++){const k=ps[i].toLowerCase().indexOf(ql);if(k<0)continue;if(hits.length>=200){more=true;break o}hits.push({id:v.id,c:c.id,p:i,a:ps[i].slice(Math.max(0,k-14),k),m:ps[i].slice(k,k+q.length),z:ps[i].slice(k+q.length,k+q.length+30),w:(l.length>1?v.name+'・':'')+c.t})}}}
+  if($('sr'))$('sr').innerHTML='<p class="soft">'+(hits.length?(more?'只列出前 200 筆':'找到 '+hits.length+' 筆'):'沒有找到「'+esc(q)+'」')+'</p>'+hits.map((h,i)=>'<button class="row" data-a="hit" data-id="'+i+'"><span>'+esc(h.a)+'<mark>'+esc(h.m)+'</mark>'+esc(h.z)+'<br><small>'+esc(h.w)+'</small></span></button>').join('')}
+/* ---------- 設定、整理、備份 ---------- */
+const seg=(k,o)=>'<div class="seg">'+o.map(([v,n])=>'<button data-a="st" data-k="'+k+'" data-id="'+v+'" aria-pressed="'+(String(st[k])===String(v))+'">'+n+'</button>').join('')+'</div>';
+const styleSheet=()=>sheet('顯示設定','<div class="set"><span>背景</span>'+seg('skin',[['sepia','米黃'],['white','白'],['dark','深色']])+'</div><div class="set"><span>字級</span><div class="seg"><button data-a="fs" data-id="-1" aria-label="縮小">小一點</button><button disabled style="color:inherit">'+st.fs+'</button><button data-a="fs" data-id="1" aria-label="放大">大一點</button></div></div><div class="set"><span>行距</span>'+seg('lh',[[1.6,'緊'],[1.9,'中'],[2.2,'鬆']])+'</div><div class="set"><span>段距</span>'+seg('gap',[[0,'無'],[.55,'中'],[1.1,'大']])+'</div><div class="set"><span>邊界</span>'+seg('pad',[[16,'窄'],[22,'中'],[34,'寬']])+'</div><div class="set"><span>字型</span>'+seg('font',[['sans','黑體'],['serif','明體']])+'</div>');
+function restyle(f){const v=R.v==='read'&&vol(),p=v&&v.pos[R.c];ready=false;f();applyStyle();if(p)restore(p);ready=true;const y=dlg.scrollTop;styleSheet();dlg.scrollTop=y}
+const editCh=()=>{const v=vol();sheet('整理章節','<p class="soft">改名後按「儲存名稱」。要把一章切成兩章，請在閱讀時點「分章」。</p>'+v.ch.map((c,i)=>'<div class="ed"><input type="text" data-ct="'+c.id+'" id="ct'+i+'" aria-label="章節名稱" value="'+esc(c.t)+'">'+(i?'<button data-a="merge" data-id="'+c.id+'">併入上一章</button>':'<span></span>')+'</div>').join('')+'<button class="main" data-a="saveCt">儲存名稱</button>')};
+async function saveBoth(v){await put('texts',T);await put('vols',v)}
+async function needT(){const v=vol();if(!T||T.id!==v.id)T=await get('texts',v.id);return v}
+const cnt=p=>p.reduce((a,x)=>a+x.length,0);
+async function merge(id){const v=await needT(),i=v.ch.findIndex(c=>c.id===id),a=v.ch[i-1],b=v.ch[i],n=T.ch[a.id].length;T.ch[a.id]=[...T.ch[a.id],b.t,...T.ch[b.id]];delete T.ch[b.id];v.ch.splice(i,1);a.n=cnt(T.ch[a.id]);v.marks.forEach(m=>{if(m.c===b.id){m.c=a.id;m.p+=n+1}});delete v.pos[b.id];if(v.last===b.id)v.last=a.id;await saveBoth(v);editCh();volume(v.id)}
+async function split(p){const v=await needT(),i=v.ch.findIndex(c=>c.id===R.c),a=v.ch[i],ps=T.ch[a.id],id='s'+uid();if(!p)return toast('這裡已經是章節開頭');T.ch[id]=ps.slice(p);T.ch[a.id]=ps.slice(0,p);const t=ps[p].slice(0,18);v.ch.splice(i+1,0,{id,g:a.g,t,n:cnt(T.ch[id])});a.n=cnt(T.ch[a.id]);v.marks.forEach(m=>{if(m.c===a.id&&m.p>=p){m.c=id;m.p-=p}});await saveBoth(v);toast('已分成新的一章，可以在「整理章節」改名');go({v:'read',id:v.id,c:id})}
+async function backup(){const data=JSON.stringify({app:'novel-reader',v:1,style:st,vols:V.map(v=>({s:S.find(s=>s.id===v.sid)?.name,name:v.name,pos:v.pos,marks:v.marks,last:v.last,read:v.read}))});const d=new Date,fn='reader-backup-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
+  const f=new File([data],fn,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return toast('已備份進度和書籤')}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;a.click()}
+async function restoreBak(f){let d;try{d=JSON.parse(await f.text())}catch{}if(d?.app!=='novel-reader'||!Array.isArray(d.vols))return toast('這不是這個書架的備份檔');let n=0;const pend=[];
+  for(const b of d.vols){const s=S.find(s=>s.name===b.s),v=s&&V.find(v=>v.sid===s.id&&v.name===b.name);if(!v){pend.push(b);continue}Object.assign(v,{pos:b.pos||{},marks:b.marks||[],last:v.ch.some(c=>c.id===b.last)?b.last:v.last,read:b.read||0});await put('vols',v);n++}
+  await put('kv',{id:'pending',v:pend});for(const k in st)if(d.style&&typeof d.style[k]===typeof st[k])st[k]=d.style[k];applyStyle();shelf();toast('已還原 '+n+' 卷'+(pend.length?'，另外 '+pend.length+' 卷會在匯入時套用':''))}
+async function delVol(id){await del('texts',id);for(const m of await all('imgs'))if(m.vid===id)await del('imgs',m.id);await del('vols',id)}
+/* ---------- 事件 ---------- */
+const act={
+  close:()=>dlg.close(),shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
+  import:()=>$('pick').click(),imgs:()=>$('pickImg').click(),restore:()=>$('pickBak').click(),backup,search:searchSheet,style:styleSheet,doImport,
+  cont:b=>{const v=V.find(v=>v.id===b.dataset.id);go({v:'read',id:v.id,c:v.last||v.ch[0].id,exact:1})},ch:b=>go({v:'read',id:R.id,c:b.dataset.id}),
+  toc:()=>{tab='ch';go({v:'vol',id:R.id},1)},next:()=>step(1),prev:()=>step(-1),tab:b=>{tab=b.dataset.id;volume(R.id)},
+  mark:()=>{const e=topPara(70);if(!e)return;const v=vol(),p=+e.dataset.i,i=v.marks.findIndex(m=>m.c===R.c&&m.p===p);if(i>=0){v.marks.splice(i,1);toast('已移除書籤')}else{v.marks.push({c:R.c,p,s:(e.textContent||'插圖').slice(0,42)});toast('已加書籤')}save();flush();hud(false)},
+  mk:b=>{const k=vol().marks[b.dataset.id];go({v:'read',id:R.id,c:k.c,p:k.p,hl:1})},mkdel:b=>{const v=vol();v.marks.splice(b.dataset.id,1);save();flush();volume(v.id)},
+  hit:b=>{const h=hits[b.dataset.id];dlg.close();go({v:'read',id:h.id,c:h.c,p:h.p,hl:1})},
+  st:b=>restyle(()=>{const o=st[b.dataset.k];st[b.dataset.k]=typeof o==='number'?+b.dataset.id:b.dataset.id}),fs:b=>restyle(()=>st.fs=Math.min(32,Math.max(14,st.fs+ +b.dataset.id))),
+  editCh,merge:b=>merge(b.dataset.id),saveCt:async()=>{const v=vol();dlg.querySelectorAll('[data-ct]').forEach(e=>{const c=v.ch.find(c=>c.id===e.dataset.ct);if(e.value.trim())c.t=e.value.trim()});await put('vols',v);dlg.close();volume(v.id);toast('已儲存')},
+  cutmode:()=>{cut=!cut;hud(false);toast(cut?'點一下要當作新章節開頭的那一段':'已取消分章')},
+  cutyes:b=>{dlg.close();split(+b.dataset.id)},
+  editSer:()=>{const s=S.find(s=>s.id===R.id);sheet('改名或刪除','<label>系列名稱<input type="text" id="en" value="'+esc(s.name)+'"></label><button class="main" data-a="saveSer">儲存</button><button class="alt bad" data-a="ask" data-id="dropSer">刪除整個系列</button>')},
+  saveSer:async()=>{const s=S.find(s=>s.id===R.id),n=$('en').value.trim();if(!n)return;s.name=n;await put('series',s);dlg.close();series(s.id)},
+  editVol:()=>{const v=vol();sheet('改名或刪除','<label>卷名<input type="text" id="en" value="'+esc(v.name)+'"></label><label>所屬系列<select id="es">'+S.map(s=>'<option value="'+s.id+'"'+(s.id===v.sid?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><button class="main" data-a="saveVol">儲存</button><button class="alt bad" data-a="ask" data-id="dropVol">刪除這一卷</button>')},
+  saveVol:async()=>{const v=vol(),n=$('en').value.trim();if(!n)return;v.name=n;v.sid=$('es').value;await put('vols',v);dlg.close();volume(v.id)},
+  ask:b=>{b.dataset.a=b.dataset.id;b.textContent='再按一次確定刪除（書籤和進度也會刪掉）'},
+  dropVol:async()=>{const v=vol();dirty=null;await delVol(v.id);await load();dlg.close();go(volsOf(v.sid).length?{v:'ser',id:v.sid}:{v:'shelf'})},
+  dropSer:async()=>{const id=R.id;dirty=null;for(const v of volsOf(id))await delVol(v.id);await del('series',id);await load();dlg.close();go({v:'shelf'})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){act[b.dataset.a](b);return}
+  if(e.target===dlg)return dlg.close();
+  if(R.v==='read'&&!dlg.open&&!e.target.closest('.hud')&&!String(getSelection())){
+    const p=cut&&e.target.closest('#read [data-i]');if(p){cut=false;sheet('從這裡開始新的一章？','<p>'+esc(p.textContent.slice(0,60))+'</p><button class="main" data-a="cutyes" data-id="'+p.dataset.i+'">分成新的一章</button>');return}
+    hud($('hudT').classList.contains('off'))}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sf')doSearch($('sq').value)});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='pick'){const f=[...t.files];t.value='';if(f.length)pickFiles(f)}
+  else if(t.id==='pickImg'){const f=[...t.files];t.value='';if(f.length)addImgs(f)}
+  else if(t.id==='pickBak'){const f=t.files[0];t.value='';if(f)restoreBak(f)}
+  else if(t.id==='impSel')$('impNew').hidden=!!t.value;
+  else if(t.dataset.enc){const i=t.dataset.enc,q=Q[i];Object.assign(q,work(q.buf,q.name,t.value));importSheet($('impSel')?.value,$('impName').value)}});
+document.addEventListener('keydown',e=>{if(R.v!=='read'||dlg.open)return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+addEventListener('resize',()=>{if(R.v==='read'&&ready){const p=vol()?.pos[R.c];if(p)restore(p)}});
+/* ---------- 啟動 ---------- */
+async function start(){applyStyle();idb=await openDB();try{await load()}catch{idb=null;await load()}shelf()}
+start();
+/* 離線：把程式存進手機，並在背景檢查新版 */
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.controller,say=t=>{off=t;document.querySelectorAll('[data-off]').forEach(e=>e.textContent=t)};
+  sw.addEventListener('controllerchange',()=>had&&toast('已下載新版，下次打開時生效'));
+  sw.register('sw.js',{updateViaCache:'none'}).then(g=>{sw.ready.then(()=>say('已可離線使用'));document.addEventListener('visibilitychange',()=>document.hidden||g.update().catch(()=>{}))}).catch(()=>say('離線功能沒有啟用，請連網後重新打開'))}
+}
+</script>
+</body>
+</html>

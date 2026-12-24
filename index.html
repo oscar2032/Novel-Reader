@@ -15,12 +15,12 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <style>
-:root{--bg:#f3ead6;--card:#fbf5e7;--ink:#2b2620;--soft:#6d6252;--line:#dccfb4;--acc:#1f4e79;--onacc:#fff;--hit:#f6d978;color-scheme:light}
+:root{--bg:#f3ead6;--card:#fbf5e7;--ink:#2b2620;--soft:#6d6252;--line:#dccfb4;--acc:#1f4e79;--onacc:#fff;--hit:color-mix(in srgb,var(--acc) 17%,var(--bg));color-scheme:light}
 :root[data-skin=white]{--bg:#fff;--card:#f5f5f3;--ink:#1c1c1c;--soft:#626262;--line:#dededa}
 :root[data-skin=ivory]{--bg:#eae8da;--card:#f5f4ea;--ink:#292823;--soft:#625f53;--line:#d0cdba}
 :root[data-skin=greige]{--bg:#e4e2d1;--card:#f0eee1;--ink:#292823;--soft:#5d5a4d;--line:#c8c5b0}
 :root[data-skin=blue]{--bg:#dce8f2;--card:#eaf2f8;--ink:#1d2833;--soft:#4d5d6b;--line:#b9cbda}
-:root[data-skin=dark]{--bg:#16181b;--card:#22252a;--ink:#d3cfc7;--soft:#98948c;--line:#363a41;--acc:#8fbbe6;--onacc:#10202f;--hit:#6a5718;color-scheme:dark}
+:root[data-skin=dark]{--bg:#16181b;--card:#22252a;--ink:#d3cfc7;--soft:#98948c;--line:#363a41;--acc:#8fbbe6;--onacc:#10202f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
@@ -66,7 +66,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 #read{max-width:760px;margin:auto;padding:calc(76px + env(safe-area-inset-top)) var(--pad,22px) calc(110px + env(safe-area-inset-bottom));font-size:var(--fs,19px);line-height:var(--lh,1.9)}
 #read h1{font-size:1.45em;line-height:1.35;margin-bottom:1.5em}
 #read p{text-indent:2em;margin:0 0 var(--gap,.55em);overflow-wrap:anywhere;text-align:justify}
-#read p.hit{background:var(--hit)}#read p.cut{cursor:pointer;border-top:2px dashed var(--acc)}
+#read p[data-i]{border-radius:6px;transition:background-color .9s,box-shadow .9s}#read p.hit{background:var(--hit);box-shadow:0 0 0 6px var(--hit);transition:none}#read p.cut{cursor:pointer;border-top:2px dashed var(--acc)}
 #read .noimg{text-indent:0;text-align:center;color:var(--soft);font-size:14px;margin:1em 0}
 #read img{display:block;max-width:100%;margin:1.2em auto;border-radius:4px}
 #read .end{margin-top:3em;display:grid;gap:10px;font-size:16px;line-height:1.5}
@@ -85,7 +85,7 @@ dialog header{display:flex;align-items:center;justify-content:space-between}
 .file label{display:flex;gap:10px;align-items:center;min-height:36px}.file input[type=checkbox]{width:22px;height:22px;flex:none}
 .file details summary{margin:0;font-weight:400;font-size:14px;color:var(--soft);min-height:36px}.file ol{margin:0;padding-left:2em;font-size:14px;max-height:220px;overflow:auto}
 .peek{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
-mark{background:var(--hit);color:inherit}
+mark{background:var(--hit);color:inherit;font-weight:700;border-radius:3px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:88%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;font-size:15px}
 .ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 </style>
@@ -233,7 +233,7 @@ function volume(id){const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});co
   '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
   (tab==='ch'?m.map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)||!m.length?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':''):
    marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按右上角的「書籤」。</p>')+
-  '<div class="tools"><button class="alt" data-a="search">在這一卷中搜尋</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="cover">更換封面</button><button class="alt" data-a="editVol">改名或刪除</button></div>'}
+  '<div class="tools"><button class="alt" data-a="search">在這一卷中搜尋</button><button class="alt" data-a="imgs">加入插圖</button><button class="alt" data-a="editCh">整理章節</button><button class="alt" data-a="style">顯示設定</button><button class="alt" data-a="cover">更換封面</button>'+(v.last?'<button class="alt" data-a="clr">清除閱讀進度</button>':'')+'<button class="alt" data-a="editVol">改名或刪除</button></div>'}
 /* ---------- 閱讀 ---------- */
 let urls=[],cut=false,ready=false;
 const vol=()=>V.find(v=>v.id===R.id);
@@ -250,7 +250,7 @@ async function chapter(r){
   read.innerHTML=h;$('hudName').textContent=c.t;
   await Promise.all([...read.querySelectorAll('img')].map(m=>m.decode().catch(()=>{})));
   const pos=v.pos[c.id];
-  if(r.p!=null){const e=read.querySelector('[data-i="'+r.p+'"]');if(e){scrollTo(0,e.getBoundingClientRect().top+scrollY-70);if(r.hl){e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),2500)}}}
+  if(r.p!=null){const e=read.querySelector('[data-i="'+r.p+'"]');if(e){scrollTo(0,e.getBoundingClientRect().top+scrollY-70);if(r.hl){e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),1800)}}}
   else if(pos&&(r.exact||pos.r<.98))restore(pos);else scrollTo(0,0);
   v.last=c.id;v.read=Date.now();ready=true;track();save();flush()}
 const restore=pos=>{const e=pos.p!=null&&read.querySelector('[data-i="'+pos.p+'"]');if(!e)return scrollTo(0,0);const b=e.getBoundingClientRect();scrollTo(0,b.top+scrollY+b.height*pos.f-8)};
@@ -326,6 +326,8 @@ async function delVol(id){await del('kv','cover/'+id);await del('texts',id);for(
 const act={
   close:()=>dlg.close(),cover:()=>C[R.id]?sheet('更換封面','<button class="main" data-a="covPick">選擇圖片</button><button class="alt bad" data-a="covDel">移除封面</button>'):$('pickCov').click(),
   covPick:()=>{dlg.close();$('pickCov').click()},covDel:async()=>{await del('kv','cover/'+R.id);await load();dlg.close();redraw()},
+  clr:()=>sheet('清除這一卷的閱讀進度？','<p>這一卷會變回還沒開始讀，每一章的位置都會清掉。小說和書籤會保留。</p><button class="main" data-a="clrYes">清除進度</button>'),
+  clrYes:async()=>{const v=vol();dirty=null;v.pos={};v.last=null;v.read=0;await put('vols',v);dlg.close();volume(v.id);toast('已清除閱讀進度')},
   bak:()=>sheet('備份與還原','<p>換手機，或書架不小心被清掉時，可以用備份找回讀到哪裡。</p><p class="soft">備份檔裡有閱讀位置、書籤和顯示設定，沒有小說內文、插圖和封面，所以 txt 原檔也要留著。</p><button class="main" data-a="backup">備份：存成檔案</button><button class="alt" data-a="restore">還原：讀取備份檔</button><p class="soft">還原前請先匯入同一本 txt，系列名稱和卷名要一樣。</p>'),shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
   import:()=>$('pick').click(),imgs:()=>$('pickImg').click(),restore:()=>$('pickBak').click(),backup,search:searchSheet,style:styleSheet,doImport,
   cont:b=>{const v=V.find(v=>v.id===b.dataset.id);go({v:'read',id:v.id,c:v.last||v.ch[0].id,exact:1})},ch:b=>go({v:'read',id:R.id,c:b.dataset.id}),

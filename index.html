@@ -55,11 +55,11 @@ h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.
 .menu .row:last-child{border:0}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:6px 0 10px}.seg button{flex:1;min-height:40px;padding:4px 8px}.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
 .seg.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.cov{display:flex;width:100%;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;overflow:hidden;color:#fff;box-shadow:inset 6px 0 #00000026,inset 7px 0 #ffffff24,0 2px 6px #0003;position:relative}
+.cov{display:block;width:100%;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;overflow:hidden;background:var(--line);box-shadow:0 2px 6px #0004;position:relative}
 .cov img{width:100%;height:100%;object-fit:cover;display:block}
-.cov em{font-style:normal;font-weight:700;writing-mode:vertical-rl;margin:12% 12% 12% auto;font-size:19px;line-height:1.3;max-height:76%;overflow:hidden}
-.cov u{position:absolute;left:0;right:0;bottom:0;height:17%;background:#fff3}
-.row .cov{flex:none;width:44px}.row .cov em{font-size:11px;margin:5px 6px 5px auto}
+.cov::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 4%,#0004 4% 5.5%,#fff3 5.5% 6.2%,#0000 6.2%)}
+.arts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.arts button{padding:0;border-radius:8px;min-height:0}.arts button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:3px}.arts h3{grid-column:1/-1;font-size:15px;margin-top:4px}
+.row .cov{flex:none;width:44px}
 .head{display:flex;gap:16px;align-items:flex-end;margin:4px 0 16px}.head .cov{width:92px;flex:none}.head h1{overflow-wrap:anywhere}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;margin-top:14px}summary::after{content:"▾";margin-left:8px;color:var(--soft)}details[open]>summary::after{content:"▴"}
 </style>
@@ -188,7 +188,7 @@ const put=(s,v)=>idb?tx(s,'readwrite',o=>o.put(v)):Promise.resolve(void mem[s].s
 const del=(s,i)=>idb?tx(s,'readwrite',o=>o.delete(i)):Promise.resolve(void mem[s].delete(i));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let S=[],V=[];
-const load=async()=>{S=await all('series');V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at);Object.values(C).forEach(URL.revokeObjectURL);C={};for(const k of await all('kv'))if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
+const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==null).sort((a,b)=>a.at-b.at)){const n=ART.map((_,i)=>S.filter(x=>x.art===i).length),m=Math.min(...n);s.art=n.indexOf(m);s.tone=m%3;await put('series',s)}V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at);Object.values(C).forEach(URL.revokeObjectURL);C={};for(const k of await all('kv'))if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
 const volsOf=id=>V.filter(v=>v.sid===id);
 /* ---------- 顯示設定 ---------- */
 const st={skin:'sepia',fs:19,lh:1.9,font:'sans',pad:22,gap:.55};
@@ -204,8 +204,11 @@ const sheet=(title,html)=>{dlg.innerHTML='<div class="in"><header><h2>'+esc(titl
 const COL=['#1f4e79','#8c2f39','#4a3f7a','#a2542a','#2f6f73','#6b2f5b','#75611c','#3a4a5a'];
 const color=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COL[h%COL.length]};
 const spines=(n,l)=>'<span class="sp" aria-hidden="true">'+l.slice(0,14).map((v,i)=>'<i style="background:'+color(n)+';height:'+(84+(i*37+v.length*11)%16)+'%">'+esc(v)+'</i>').join('')+'</span>';
-let C={};const cover=(id,n,h)=>'<span class="cov" aria-hidden="true" style="background:'+color(h||n)+'">'+(C[id]?'<img src="'+C[id]+'" alt="">':'<em>'+esc(n)+'</em><u></u>')+'</span>';
-const serCover=s=>cover([s.id,...volsOf(s.id).map(v=>v.id)].find(i=>C[i]),s.name);
+let C={};const ART=[['books','古書峽谷'],['london','老倫敦街道'],['leaves','樹葉'],['city','奇幻夜城'],['shelves','書架'],['mountain','山'],['night','夜景']];
+const pic=(src,cls)=>'<span class="cov" aria-hidden="true"><img src="'+src+'" alt=""></span>',artSrc=(a,t)=>'covers/'+ART[a%7][0]+'-'+t%3+'.webp';
+const serOf=v=>S.find(s=>s.id===v.sid)||{art:0,tone:0};
+const volCover=v=>{const s=serOf(v);return pic(C[v.id]||(v.art!=null?artSrc(v.art,v.tone):artSrc(s.art,s.tone+volsOf(v.sid).indexOf(v))))};
+const serCover=s=>{const u=C[s.id]||!s.fix&&C[volsOf(s.id).map(v=>v.id).find(i=>C[i])];return pic(u||artSrc(s.art,s.tone))};
 const pct=v=>{if(!v.last)return 0;let a=0,t=0,hit=0;for(const c of v.ch){if(c.id===v.last)hit=a+c.n*((v.pos[c.id]||{}).r||0);a+=c.n}t=a||1;return Math.min(100,Math.round(hit/t*100))};
 const chName=(v,id)=>(v.ch.find(c=>c.id===id)||{}).t||'';
 /* ---------- 畫面 ---------- */
@@ -229,11 +232,11 @@ function shelf(){drawBar();
   '<p class="soft" data-off style="margin-top:34px">'+off+'</p>'}
 function series(id){drawBar();const s=S.find(x=>x.id===id);if(!s)return go({v:'shelf'});
   view.innerHTML='<button class="back" data-a="shelf">‹ 書架</button><div class="head">'+serCover(s)+'<h1>'+esc(s.name)+'</h1></div>'+
-  volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'">'+cover(v.id,v.name,s.name)+'<span class="gr"><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')}
+  volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'">'+volCover(v)+'<span class="gr"><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')}
 function volume(id){drawBar();const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
   const row=c=>'<button class="row'+(c.id===v.last?' now':'')+'" data-a="ch" data-id="'+c.id+'"><span>'+esc(c.t)+'</span><small>'+(c.id===v.last?'讀到這裡':'')+'</small></button>';
   const m=v.ch.filter(c=>!c.g),x=v.ch.filter(c=>c.g),marks=v.marks||[];
-  view.innerHTML='<button class="back" data-a="ser" data-id="'+v.sid+'">‹ '+esc(s?.name)+'</button><div class="head">'+cover(v.id,v.name,s?.name)+'<h1>'+esc(v.name)+'</h1></div>'+
+  view.innerHTML='<button class="back" data-a="ser" data-id="'+v.sid+'">‹ '+esc(s?.name)+'</button><div class="head">'+volCover(v)+'<h1>'+esc(v.name)+'</h1></div>'+
   '<button class="main" style="width:100%" data-a="cont" data-id="'+v.id+'">'+(v.last?'繼續讀：'+esc(chName(v,v.last)):'開始閱讀')+'</button>'+
   '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
   (tab==='ch'?m.map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)||!m.length?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':''):
@@ -291,7 +294,7 @@ async function doImport(btn){
     if(!sid){sid=uid();await put('series',{id:sid,name,at:Date.now()})}
     const sn=S.find(s=>s.id===sid)?.name||name,pend=(await get('kv','pending'))?.v||[];let k=0;
     for(const v of pickd){const o=V.find(x=>x.sid===sid&&x.name===v.name),id=o?.id||uid(),b=pend.find(p=>p.s===sn&&p.name===v.name);
-      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0};
+      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0,...(o?.art!=null?{art:o.art,tone:o.tone}:{})};
       await put('texts',{id,ch:Object.fromEntries(v.ch.map(c=>[c.id,c.p]))});await put('vols',rec)}
     navigator.storage?.persist?.().catch(()=>{});T=null;await load();dlg.close();Q=[];
     toast('已放上書架：'+pickd.length+' 卷');pickd.length===1?go({v:'vol',id:V.find(v=>v.sid===sid&&v.name===pickd[0].name).id}):go({v:'ser',id:sid});
@@ -328,7 +331,9 @@ async function setCover(f){try{const u=URL.createObjectURL(f),m=new Image;m.src=
 async function delVol(id){await del('kv','cover/'+id);await del('texts',id);for(const m of await all('imgs'))if(m.vid===id)await del('imgs',m.id);await del('vols',id)}
 /* ---------- 事件 ---------- */
 const act={
-  close:()=>dlg.close(),cover:()=>C[R.id]?sheet('更換封面','<button class="main" data-a="covPick">選擇圖片</button><button class="alt bad" data-a="covDel">移除封面</button>'):$('pickCov').click(),
+  close:()=>dlg.close(),cover:()=>{const v=R.v==='vol'&&vol(),s=v?serOf(v):S.find(s=>s.id===R.id),a=C[R.id]?-1:v?v.art??s.art:s.art,t=(v?v.tone??s.tone+volsOf(v.sid).indexOf(v):s.tone)%3;
+    sheet('更換封面','<button class="main" data-a="covPick">從手機選圖片</button>'+(C[R.id]?'<button class="alt bad" data-a="covDel">移除我的圖片</button>':'')+'<p class="soft">'+(v?'或選一張內建插圖，只套用到這一卷。':'或選一張內建插圖。各卷會用同一種圖、不同顏色。')+'</p><div class="arts">'+ART.map(([k,n],i)=>'<h3>'+n+'</h3>'+[0,1,2].map(j=>'<button data-a="artSet" data-id="'+i+'-'+j+'" aria-label="'+n+' '+(j+1)+'" aria-pressed="'+(a===i&&t===j)+'">'+pic(artSrc(i,j))+'</button>').join('')).join('')+'</div>')},
+  artSet:async b=>{const[a,t]=b.dataset.id.split('-').map(Number),v=R.v==='vol'&&vol(),o=v||S.find(s=>s.id===R.id);o.art=a;o.tone=t;if(!v)o.fix=true;await put(v?'vols':'series',o);await del('kv','cover/'+R.id);await load();dlg.close();redraw();toast('已更換封面')},
   covPick:()=>{dlg.close();$('pickCov').click()},covDel:async()=>{await del('kv','cover/'+R.id);await load();dlg.close();redraw()},
   menu:()=>{const v=R.v==='vol'&&vol(),l=[['cover','更換封面'],...(v?[['editCh','整理章節'],...(v.last?[['clr','清除閱讀進度']]:[]),['editVol','改名或刪除']]:[['editSer','改名或刪除']])];
     sheet(v?v.name:S.find(s=>s.id===R.id).name,'<div class="menu">'+l.map(([a,n])=>'<button class="row" data-m data-a="'+a+'"><span>'+n+'</span></button>').join('')+'</div>')},

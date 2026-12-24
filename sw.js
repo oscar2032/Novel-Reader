@@ -1,7 +1,8 @@
 // 每次更新 app 都要改這個版本號，手機才會下載新版
-const VERSION='6';
+const VERSION='7';
 const PRE='novel-reader-',APP=PRE+'app-'+VERSION,FONT=PRE+'fonts';
-const FILES=['./','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
+const COVERS=['books','london','leaves','city','shelves','mountain','night'].flatMap(k=>[0,1,2].map(i=>`covers/${k}-${i}.webp`));
+const FILES=['./',...COVERS,'manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(APP).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));

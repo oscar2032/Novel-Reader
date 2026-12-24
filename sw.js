@@ -1,5 +1,5 @@
 // 每次更新 app 都要改這個版本號，手機才會下載新版
-const VERSION='3';
+const VERSION='4';
 const PRE='novel-reader-',APP=PRE+'app-'+VERSION,FONT=PRE+'fonts';
 const FILES=['./','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 

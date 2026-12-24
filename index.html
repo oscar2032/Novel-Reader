@@ -119,12 +119,15 @@ const tidy=t=>t.replace(/[\s　]+/g,' ').trim()
   .replace(/^(\d{1,2})月(\d{1,2})日\s*[（(]?星期(.)[）)]?\s*/,'$1/$2（$3） ').trim();
 
 function parse(text,fname){
-  const raw=text.split(/\r\n|\r|\n/).filter(l=>!AD.test(l)),base=(fname||'').replace(/\.[^.]*$/,'').trim();
+  const raw=text.split(/\r\n|\r|\n/).filter(l=>!AD.test(l));
+  /* 開頭單獨一行的 <書名>：當系列名稱，不算章節 */
+  let book='';for(let i=0,n=0;i<raw.length&&n<5;i++){if(!raw[i].trim())continue;n++;const m=raw[i].trim().match(/^[<＜〈《【]\s*([^<>＜＞〈〉《》【】]{1,60}?)\s*[>＞〉》】]$/);if(m){book=m[1];raw.splice(i,1);break}}
+  const base=(fname||'').replace(/\.[^.]*$/,'').trim();
   const ind=l=>l.match(/^ */)[0].length,full=raw.filter(l=>l.trim());
-  /* A：標題縮排兩格、內文四格 */
-  const isA=l=>{const n=ind(l);return n>=1&&n<=2&&l.trim().length<=80&&l[n]!=='　'};
-  const nA=full.filter(isA).length,deep=full.filter(l=>ind(l)>=4).length;
-  const A=nA>0&&deep>full.length*.6&&nA<full.length*.2;
+  /* A：內文縮排四格，標題縮排兩格以內；標題不縮排時，要多數以「第Ｎ卷」開頭才採用 */
+  const isA=l=>{const n=ind(l);return n<=2&&l.trim().length<=80&&l[n]!=='　'};
+  const cA=full.filter(isA),nA=cA.length,flush=cA.some(l=>!ind(l)),deep=full.filter(l=>ind(l)>=4).length;
+  const A=nA>0&&deep>full.length*.6&&nA<full.length*.2&&(!flush||cA.filter(l=>VOL.test(l.trim())).length>nA*.5);
   const isB=l=>{const t=l.trim();return t.length<=45&&!/[。！？!?，」』…；;]$/.test(t)&&(VOL.test(t)||CH.test(t))&&!/[。，]/.test(t)};
   const test=A?isA:isB;
   let sec=[{h:'',p:[]}];
@@ -155,7 +158,7 @@ function parse(text,fname){
     v.ch=v.ch.map((c,i)=>{const sp=/^(特典|番外)(篇)?[\s：:]/.test(c.t);return{id:'c'+i,g:sp?1:0,t:tidy(sp?c.t.replace(/^(特典|番外)(篇)?[\s：:]+/,''):c.t)||(i?'第 '+(i+1)+' 段':'卷首'),n:len(c),p:c.p}});
   }
   const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百]+\s*[卷部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
-  return{vols:vols.filter(v=>v.ch.length),guess:/^(第.*|全[集本卷]|\d+)$/.test(guess)?'':guess};
+  return{vols:vols.filter(v=>v.ch.length),guess:book||(/^(第.*|全[集本卷]|\d+)$/.test(guess)?'':guess)};
 }
 </script>
 <script>

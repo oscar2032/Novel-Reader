@@ -1,5 +1,5 @@
 // 每次更新 app 都要改這個版本號，手機才會下載新版
-const VERSION='14';
+const VERSION='15';
 const PRE='novel-reader-',APP=PRE+'app-'+VERSION,FONT=PRE+'fonts';
 const COVERS=['books','london','leaves','city','shelves','mountain','lodge','castle','town','church','chapel','maze','library','round','gallery'].flatMap(k=>[0,1,2].map(i=>`covers/${k}-${i}.webp`));
 const FILES=['./',...COVERS,'manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];

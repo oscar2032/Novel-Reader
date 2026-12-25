@@ -216,7 +216,10 @@ const ico=p=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke
 const BAR={search:['搜尋','<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'],import:['匯入','<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19.5h16"/>'],imgs:['插圖','<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l5-4 3 2.5 3-3 3.5 3.5"/>'],style:['顯示','<path d="M4 18L9 6l5 12M5.6 14h6.8M15.5 18l2.7-7 2.8 7"/>'],bak:['備份','<path d="M4 8a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 11v5M9.8 13.8L12 16l2.2-2.2"/>'],menu:['更多','<g fill="currentColor"><circle cx="5" cy="12" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="19" cy="12" r="1.1"/></g>']};
 function drawBar(){const l=R.v==='shelf'?S.length?['search','import','style','bak']:[]:R.v==='ser'?['search','import','style','menu']:R.v==='vol'?['search','imgs','style','menu']:[];$('bar').hidden=!l.length;$('bar').innerHTML=l.map(k=>'<button data-a="'+k+'">'+ico(BAR[k][1])+BAR[k][0]+'</button>').join('')}
 let R={v:'shelf'},T=null,tab='ch',hold={};
-async function go(r,keep){flush();hold[R.v+(R.id||'')]=scrollY;R=r;const rd=r.v==='read';
+/* 右滑=上一頁, 左滑=下一頁(剛離開的那頁)。閱讀畫面不使用 */
+const DEEP={shelf:0,ser:1,vol:2,read:3};let fwd=[],viaFwd=false;
+async function go(r,keep){flush();hold[R.v+(R.id||'')]=scrollY;
+  if(DEEP[r.v]<DEEP[R.v]){if(R.v!=='read')fwd.push(R)}else if(!viaFwd)fwd=[];viaFwd=false;R=r;const rd=r.v==='read';
   for(const i of['read','hudT','hudB','prog'])$(i).hidden=!rd;view.hidden=rd;hud(false);cut=false;
   if(r.v==='shelf')shelf();else if(r.v==='ser')series(r.id);else if(r.v==='vol')volume(r.id);else return chapter(r);
   scrollTo(0,keep?hold[r.v+(r.id||'')]||0:0)}
@@ -371,6 +374,18 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='pickBak'){const f=t.files[0];t.value='';if(f){if(dlg.open)dlg.close();restoreBak(f)}}
   else if(t.id==='impSel')$('impNew').hidden=!!t.value;
   else if(t.dataset.enc){const i=t.dataset.enc,q=Q[i];Object.assign(q,work(q.buf,q.name,t.value));importSheet($('impSel')?.value,$('impName').value)}});
+function turn(d){
+  if(d<0){if(R.v==='shelf')return;const v=R.v==='vol'&&vol();go(v?{v:'ser',id:v.sid}:{v:'shelf'},1)}
+  else{const n=fwd.pop();if(!n||!(n.v==='ser'?S:V).some(x=>x.id===n.id)){fwd=[];return}viaFwd=true;go(n,1)}
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)view.animate?.([{transform:'translateX('+d*36+'px)',opacity:.35},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'})}
+let sw=null,swAt=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];
+  // 在瀏覽器裡, 螢幕邊緣留給瀏覽器自己的返回手勢
+  sw=e.touches.length>1||R.v==='read'||dlg.open||e.target.closest('input,select,textarea')||!alone&&(t.clientX<28||t.clientX>innerWidth-28)?null:{x:t.clientX,y:t.clientY,at:Date.now()}},{passive:true});
+document.addEventListener('touchcancel',()=>sw=null,{passive:true});
+document.addEventListener('touchend',e=>{const o=sw;sw=null;if(!o||e.touches.length||R.v==='read'||dlg.open)return;
+  const t=e.changedTouches[0],x=t.clientX-o.x,y=t.clientY-o.y;if(Math.abs(x)<60||Math.abs(x)<Math.abs(y)*2||Date.now()-o.at>700)return;swAt=Date.now();turn(x>0?-1:1)},{passive:true});
+document.addEventListener('click',e=>{if(Date.now()-swAt<350){e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('keydown',e=>{if(R.v!=='read'||dlg.open)return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 addEventListener('resize',()=>{if(R.v==='read'&&ready){const p=vol()?.pos[R.c];if(p)restore(p)}});
 /* ---------- 啟動 ---------- */

@@ -1,7 +1,7 @@
 // 每次更新 app 都要改這個版本號，手機才會下載新版
-const VERSION='11';
+const VERSION='12';
 const PRE='novel-reader-',APP=PRE+'app-'+VERSION,FONT=PRE+'fonts';
-const COVERS=['books','london','leaves','city','shelves','mountain','lodge','castle','town','church','chapel'].flatMap(k=>[0,1,2].map(i=>`covers/${k}-${i}.webp`));
+const COVERS=['books','london','leaves','city','shelves','mountain','lodge','castle','town','church','chapel','maze'].flatMap(k=>[0,1,2].map(i=>`covers/${k}-${i}.webp`));
 const FILES=['./',...COVERS,'manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 
 self.addEventListener('install',e=>e.waitUntil(

@@ -204,7 +204,7 @@ const sheet=(title,html)=>{dlg.innerHTML='<div class="in"><header><h2>'+esc(titl
 const COL=['#1f4e79','#8c2f39','#4a3f7a','#a2542a','#2f6f73','#6b2f5b','#75611c','#3a4a5a'];
 const color=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COL[h%COL.length]};
 const spines=(n,l)=>'<span class="sp" aria-hidden="true">'+l.slice(0,14).map((v,i)=>'<i style="background:'+color(n)+';height:'+(84+(i*37+v.length*11)%16)+'%">'+esc(v)+'</i>').join('')+'</span>';
-let C={};const ART=[['books','古書峽谷'],['london','老倫敦街道'],['leaves','樹葉'],['city','奇幻夜城'],['shelves','書架'],['mountain','山'],['lodge','林中木屋'],['castle','城堡'],['town','運河夜鎮'],['church','教堂'],['chapel','花窗教堂']];
+let C={};const ART=[['books','古書峽谷'],['london','老倫敦街道'],['leaves','樹葉'],['city','奇幻夜城'],['shelves','書架'],['mountain','山'],['lodge','林中木屋'],['castle','城堡'],['town','運河夜鎮'],['church','教堂'],['chapel','花窗教堂'],['maze','迷宮圖書館']];
 const pic=(src,cls)=>'<span class="cov" aria-hidden="true"><img src="'+src+'" alt=""></span>',artSrc=(a,t)=>'covers/'+ART[a%ART.length][0]+'-'+t%3+'.webp';
 const serOf=v=>S.find(s=>s.id===v.sid)||{art:0,tone:0};
 const volCover=v=>{const s=serOf(v);return pic(C[v.id]||(v.art!=null?artSrc(v.art,v.tone):artSrc(s.art,s.tone+volsOf(v.sid).indexOf(v))))};

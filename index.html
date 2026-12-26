@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 input[type=text],input[type=search],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .main{background:var(--acc);color:var(--onacc);font-weight:600}.alt{background:var(--card);border:1px solid var(--line)}.bad{color:#b3261e}[data-skin=dark] .bad{color:#ff9d94}
 .wrap{max-width:760px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
 h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.soft{color:var(--soft);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -50,7 +50,7 @@ h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:20px}small,.
 .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:0;border-bottom:1px solid var(--line);padding:13px 4px}
 .row>span:first-child:not(.cov),.row>.gr{flex:1;overflow-wrap:anywhere}.row small{flex:none}.row.now{color:var(--acc);font-weight:700}
 .bar{height:4px;border-radius:2px;background:var(--line);margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-.back{margin-left:-14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line)}#keep{margin:4px 0 14px}.back{margin-left:-14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px max(0px,calc(50% - 300px)) max(4px,env(safe-area-inset-bottom))}#bar button{display:grid;justify-items:center;gap:2px;font-size:13px;line-height:1.3;padding:6px 0;min-height:52px}
 .menu .row:last-child{border:0}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:6px 0 10px}.seg button{flex:1;min-height:40px;padding:4px 8px}.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:600}
@@ -101,7 +101,7 @@ mark{background:var(--hit);color:inherit;font-weight:700;border-radius:3px}
 <input type="file" id="pick" multiple accept=".txt,text/plain" hidden>
 <input type="file" id="pickImg" multiple accept="image/*" hidden>
 <input type="file" id="pickCov" accept="image/*" hidden>
-<input type="file" id="pickBak" accept=".json,application/json" hidden>
+<input type="file" id="pickBak" accept=".zip,.json,application/zip,application/json" hidden>
 
 <script>
 /* ---------- 文字解析（純函式，可單獨測試） ---------- */
@@ -188,7 +188,7 @@ const put=(s,v)=>idb?tx(s,'readwrite',o=>o.put(v)):Promise.resolve(void mem[s].s
 const del=(s,i)=>idb?tx(s,'readwrite',o=>o.delete(i)):Promise.resolve(void mem[s].delete(i));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let S=[],V=[];
-const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==null).sort((a,b)=>a.at-b.at)){const n=ART.map((_,i)=>S.filter(x=>x.art===i).length),m=Math.min(...n);s.art=n.indexOf(m);s.tone=m%3;await put('series',s)}V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at);Object.values(C).forEach(URL.revokeObjectURL);C={};for(const k of await all('kv'))if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
+const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==null).sort((a,b)=>a.at-b.at)){const n=ART.map((_,i)=>S.filter(x=>x.art===i).length),m=Math.min(...n);s.art=n.indexOf(m);s.tone=m%3;await put('series',s)}V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at);Object.values(C).forEach(URL.revokeObjectURL);C={};const kv=await all('kv');bk=kv.find(k=>k.id==='backup')||{};for(const k of kv)if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
 const volsOf=id=>V.filter(v=>v.sid===id);
 /* ---------- 顯示設定 ---------- */
 const st={skin:'sepia',fs:19,lh:1.9,font:'sans',pad:22,gap:.55};
@@ -204,7 +204,7 @@ const sheet=(title,html)=>{dlg.innerHTML='<div class="in"><header><h2>'+esc(titl
 const COL=['#1f4e79','#8c2f39','#4a3f7a','#a2542a','#2f6f73','#6b2f5b','#75611c','#3a4a5a'];
 const color=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return COL[h%COL.length]};
 const spines=(n,l)=>'<span class="sp" aria-hidden="true">'+l.slice(0,14).map((v,i)=>'<i style="background:'+color(n)+';height:'+(84+(i*37+v.length*11)%16)+'%">'+esc(v)+'</i>').join('')+'</span>';
-let C={};const ART=[['books','古書峽谷'],['london','老倫敦街道'],['leaves','樹葉'],['city','奇幻夜城'],['shelves','書架'],['mountain','山'],['lodge','林中木屋'],['castle','城堡'],['town','運河夜鎮'],['church','教堂'],['chapel','花窗教堂'],['maze','迷宮圖書館'],['library','圖書館'],['round','圓形圖書館'],['gallery','迴廊圖書館']];
+let C={},bk={};const ART=[['books','古書峽谷'],['london','老倫敦街道'],['leaves','樹葉'],['city','奇幻夜城'],['shelves','書架'],['mountain','山'],['lodge','林中木屋'],['castle','城堡'],['town','運河夜鎮'],['church','教堂'],['chapel','花窗教堂'],['maze','迷宮圖書館'],['library','圖書館'],['round','圓形圖書館'],['gallery','迴廊圖書館']];
 const pic=(src,cls)=>'<span class="cov" aria-hidden="true"><img src="'+src+'" alt=""></span>',artSrc=(a,t)=>'covers/'+ART[a%ART.length][0]+'-'+t%3+'.webp';
 const serOf=v=>S.find(s=>s.id===v.sid)||{art:0,tone:0};
 const volCover=v=>{const s=serOf(v);return pic(C[v.id]||(v.art!=null?artSrc(v.art,v.tone):artSrc(s.art,s.tone+volsOf(v.sid).indexOf(v))))};
@@ -227,8 +227,10 @@ const ios=/iP(hone|ad|od)/.test(navigator.userAgent),alone=navigator.standalone|
 function shelf(){drawBar();
   const last=V.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0],ls=last&&S.find(s=>s.id===last.sid);
   const warn=(ios&&!alone?'<p class="tip"><b>請先加到主畫面再匯入小說。</b><br>按 Safari 的分享按鈕，選「加入主畫面」，再從主畫面的圖示打開。在 Safari 裡匯入的書，主畫面版看不到。</p>':'')+(idb?'':'<p class="soft" style="margin-bottom:14px">這個瀏覽器目前不能存檔，關閉頁面後書會消失。</p>');
-  if(!S.length){view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+'<div class="empty">'+spines('書架',['第一卷','第二卷','第三卷','第四卷','第五卷','第六卷','第七卷'])+'<p style="margin-bottom:16px;font-size:18px">書架還是空的</p><button class="main" data-a="import">匯入 txt 小說</button><ol><li>從「檔案」選 txt，可以一次選多卷，也可以選整套合成的一個檔。</li><li>輸入作品名稱，確認分好的卷和章節。</li><li>書只存在這支手機裡，txt 原檔請留著。</li></ol><button data-a="restore">還原進度備份</button><p class="soft" data-off>'+off+'</p></div>';return}
-  view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+
+  const DAY=864e5,now=Date.now(),old=V.length&&now>(bk.snooze||0)&&(bk.at?now-bk.at>14*DAY&&V.some(v=>Math.max(v.read||0,v.at||0)>bk.at):now-Math.min(...V.map(v=>v.at||now))>3*DAY);
+  const remind=old?'<div class="tip"><b>'+(bk.at?'已經 '+Math.floor((now-bk.at)/DAY)+' 天沒有備份':'書架還沒有備份過')+'</b><br>備份成一個檔案，換手機或資料不見時可以全部放回來。<div class="two"><button class="main" data-a="bak">去備份</button><button class="alt" data-a="later">下週再說</button></div></div>':'';
+  if(!S.length){view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+'<div class="empty">'+spines('書架',['第一卷','第二卷','第三卷','第四卷','第五卷','第六卷','第七卷'])+'<p style="margin-bottom:16px;font-size:18px">書架還是空的</p><button class="main" data-a="import">匯入 txt 小說</button><ol><li>從「檔案」選 txt，可以一次選多卷，也可以選整套合成的一個檔。</li><li>輸入作品名稱，確認分好的卷和章節。</li><li>書只存在這支手機裡，txt 原檔請留著。</li></ol><button data-a="restore">從備份檔還原</button><p class="soft" data-off>'+off+'</p></div>';return}
+  view.innerHTML='<div class="top"><h1>輕小說書架</h1></div>'+warn+remind+
   (last?'<button class="go main" data-a="cont" data-id="'+last.id+'"><span>繼續閱讀・'+pct(last)+'%</span><b>'+esc(ls?.name)+' '+esc(last.name)+'</b><span>'+esc(chName(last,last.last))+'</span></button>':'')+
   '<div class="shelf">'+S.slice().sort((a,b)=>Math.max(0,...volsOf(b.id).map(v=>v.read||0))-Math.max(0,...volsOf(a.id).map(v=>v.read||0))||b.at-a.at).map(s=>{const l=volsOf(s.id),r=l.filter(v=>v.last).sort((a,b)=>b.read-a.read)[0];
     return'<button class="ser" data-a="ser" data-id="'+s.id+'">'+serCover(s)+'<b>'+esc(s.name)+'</b><small>'+l.length+' 卷・'+(r?'讀到'+esc(r.name):'還沒開始讀')+'</small></button>'}).join('')+'</div>'+
@@ -252,11 +254,11 @@ async function chapter(r){
   if(!T||T.id!==v.id)T=await get('texts',v.id);
   urls.forEach(URL.revokeObjectURL);urls=[];
   const ims={};for(const m of(await all('imgs')).filter(m=>m.vid===v.id)){const u=URL.createObjectURL(new Blob([m.buf],{type:m.type}));urls.push(u);ims[m.n]=u}
-  const ps=T.ch[c.id]||[],gal=/^插[圖图]$/.test(c.t),nx=v.ch[i+1];
+  const ps=T.ch[c.id]||[],gal=/^插[圖图]$/.test(c.t),nx=v.ch[i+1],nv=nx?null:volAfter(v);
   const pic=n=>ims[n]?'<img src="'+ims[n]+'" alt="插圖 '+n+'">':'';
   let h='<h1>'+esc(c.t)+'</h1>'+ps.map((p,k)=>{const m=p.match(IMG);return m?'<div data-i="'+k+'">'+(pic(+m[1])||'<p class="noimg">插圖 '+esc(m[1])+'（尚未加入）</p>')+'</div>':'<p data-i="'+k+'">'+esc(p)+'</p>'}).join('');
   if(gal){const ks=Object.keys(ims).map(Number).sort((a,b)=>a-b);h+=ks.map(pic).join('')||'<p class="noimg">還沒有加入插圖。圖檔名稱要有編號，例如 007.jpg。</p><button class="alt" data-a="imgs">加入插圖</button>'}
-  h+='<div class="end">'+(nx?'<button class="main" data-a="next">下一章：'+esc(nx.t)+'</button>':'<p class="soft" style="text-indent:0;text-align:center">這一卷讀完了</p>')+'<button class="alt" data-a="toc">回目錄</button></div>';
+  h+='<div class="end">'+(nx?'<button class="main" data-a="next">下一章：'+esc(nx.t)+'</button>':'<p class="soft" style="text-indent:0;text-align:center">'+(nv?'這一卷讀完了':'已經讀完最後一卷')+'</p>'+(nv?'<button class="main" data-a="nextVol">下一卷：'+esc(nv.name)+'</button>':''))+'<button class="alt" data-a="toc">回目錄</button></div>';
   read.innerHTML=h;$('hudName').textContent=c.t;
   await Promise.all([...read.querySelectorAll('img')].map(m=>m.decode().catch(()=>{})));
   const pos=v.pos[c.id];
@@ -274,7 +276,9 @@ let raf=0;addEventListener('scroll',()=>{if(R.v==='read'&&!raf)raf=requestAnimat
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
 const markState=()=>{const e=topPara(70);$('markBtn').setAttribute('aria-pressed',!!e&&vol().marks.some(m=>m.c===R.c&&m.p===+e.dataset.i))};
 let hudY=0;const hud=on=>{hudY=scrollY;if(on)markState();for(const i of['hudT','hudB'])$(i).classList.toggle('off',!on)};
-const step=d=>{const v=vol(),c=v.ch[v.ch.findIndex(c=>c.id===R.c)+d];c?go({v:'read',id:v.id,c:c.id}):toast(d>0?'已經是最後一章':'已經是第一章')};
+const volAfter=v=>{const l=volsOf(v.sid);return l[l.findIndex(x=>x.id===v.id)+1]};
+const nextVol=()=>{const n=volAfter(vol());if(!n)return toast('已經是最後一卷');go({v:'read',id:n.id,c:n.last||n.ch[0].id,exact:1});toast('接著讀：'+n.name)};
+const step=d=>{const v=vol(),c=v.ch[v.ch.findIndex(c=>c.id===R.c)+d];c?go({v:'read',id:v.id,c:c.id}):d>0?nextVol():toast('已經是第一章')};
 /* ---------- 匯入 ---------- */
 let Q=[];
 async function pickFiles(fs){Q=[];toast('讀取中…');for(const f of fs){const buf=await f.arrayBuffer();Q.push({name:f.name,buf,...work(buf,f.name)})}
@@ -321,11 +325,57 @@ async function needT(){const v=vol();if(!T||T.id!==v.id)T=await get('texts',v.id
 const cnt=p=>p.reduce((a,x)=>a+x.length,0);
 async function merge(id){const v=await needT(),i=v.ch.findIndex(c=>c.id===id),a=v.ch[i-1],b=v.ch[i],n=T.ch[a.id].length;T.ch[a.id]=[...T.ch[a.id],b.t,...T.ch[b.id]];delete T.ch[b.id];v.ch.splice(i,1);a.n=cnt(T.ch[a.id]);v.marks.forEach(m=>{if(m.c===b.id){m.c=a.id;m.p+=n+1}});delete v.pos[b.id];if(v.last===b.id)v.last=a.id;await saveBoth(v);editCh();volume(v.id)}
 async function split(p){const v=await needT(),i=v.ch.findIndex(c=>c.id===R.c),a=v.ch[i],ps=T.ch[a.id],id='s'+uid();if(!p)return toast('這裡已經是章節開頭');T.ch[id]=ps.slice(p);T.ch[a.id]=ps.slice(0,p);const t=ps[p].slice(0,18);v.ch.splice(i+1,0,{id,g:a.g,t,n:cnt(T.ch[id])});a.n=cnt(T.ch[a.id]);v.marks.forEach(m=>{if(m.c===a.id&&m.p>=p){m.c=id;m.p-=p}});await saveBoth(v);toast('已分成新的一章，可以在「整理章節」改名');go({v:'read',id:v.id,c:id})}
-async function backup(){const data=JSON.stringify({app:'novel-reader',v:1,style:st,vols:V.map(v=>({s:S.find(s=>s.id===v.sid)?.name,name:v.name,pos:v.pos,marks:v.marks,last:v.last,read:v.read}))});const d=new Date,fn='reader-backup-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
-  const f=new File([data],fn,{type:'application/json'});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return toast('已備份進度和書籤')}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;a.click()}
-async function restoreBak(f){let d;try{d=JSON.parse(await f.text())}catch{}if(d?.app!=='novel-reader'||!Array.isArray(d.vols))return toast('這不是這個書架的備份檔');let n=0;const pend=[];
+/* 備份檔是標準 zip（不壓縮）：backup.json＋每卷內文＋插圖＋封面 */
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^c>>>8;return~c>>>0};
+const le=(...a)=>{const o=[];for(const[n,v]of a)for(let i=0;i<n;i++)o.push(Math.floor(v/2**(8*i))&255);return new Uint8Array(o)};
+function zipper(){const out=[],dir=[],d=new Date,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate(),tm=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1;let at=0,n=0;
+  const push=b=>{out.push(b);at+=b.size??b.length};
+  return{add(name,data){const nm=new TextEncoder().encode(name),b=typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(data),h=[[2,20],[2,2048],[2,0],[2,tm],[2,dt],[4,crc(b)],[4,b.length],[4,b.length],[2,nm.length],[2,0]];
+      dir.push(le([4,0x02014b50],[2,20],...h,[2,0],[2,0],[2,0],[4,0],[4,at]),nm);push(le([4,0x04034b50],...h));push(nm);push(new Blob([b]));n++},
+    end(){const st=at;dir.forEach(push);const z=at-st;push(le([4,0x06054b50],[2,0],[2,0],[2,n],[2,n],[4,z],[4,st],[2,0]));if(at>4e9)throw Error('big');return new Blob(out,{type:'application/zip'})}}}
+async function unzip(f){const tail=new Uint8Array(await f.slice(Math.max(0,f.size-65557)).arrayBuffer());let e=tail.length-22;const u=(b,i,n)=>{let v=0;for(let k=n-1;k>=0;k--)v=v*256+b[i+k];return v};
+  while(e>=0&&u(tail,e,4)!==0x06054b50)e--;if(e<0)throw Error('zip');const n=u(tail,e+10,2),d=new Uint8Array(await f.slice(u(tail,e+16,4),u(tail,e+16,4)+u(tail,e+12,4)).arrayBuffer()),m=new Map;let i=0;
+  for(let k=0;k<n;k++){const a=u(d,i+28,2),x=u(d,i+30,2),c=u(d,i+32,2),o={way:u(d,i+10,2),crc:u(d,i+16,4),len:u(d,i+20,4),at:u(d,i+42,4)};m.set(new TextDecoder().decode(d.subarray(i+46,i+46+a)),o);i+=46+a+x+c}
+  return{has:k=>m.has(k),async read(k){const o=m.get(k);if(!o||o.way)throw Error(k);const h=new Uint8Array(await f.slice(o.at,o.at+30).arrayBuffer()),p=o.at+30+u(h,26,2)+u(h,28,2),b=await f.slice(p,p+o.len).arrayBuffer();if(b.byteLength!==o.len||crc(new Uint8Array(b))!==o.crc)throw Error(k);return b}}}
+const size=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':n<1e9?(n/1e6).toFixed(n<1e7?1:0)+' MB':(n/1e9).toFixed(1)+' GB';
+let bakF=null,bakAt=0;
+async function backup(b){flush();b.disabled=true;b.textContent='正在整理…';
+  try{const z=zipper(),imgs=(await all('imgs')).filter(m=>V.some(v=>v.id===m.vid)),cov=(await all('kv')).filter(k=>k.id.startsWith('cover/')),t0=Date.now();
+    z.add('backup.json',JSON.stringify({app:'novel-reader',v:2,at:t0,style:st,series:S,vols:V,imgs:imgs.map((m,i)=>({vid:m.vid,n:m.n,type:m.type,f:'imgs/'+i})),covers:cov.map((k,i)=>({id:k.id.slice(6),f:'covers/'+i+'.jpg'}))}));
+    for(const v of V)z.add('texts/'+v.id+'.json',JSON.stringify((await get('texts',v.id))?.ch||{}));
+    imgs.forEach((m,i)=>z.add('imgs/'+i,m.buf));cov.forEach((k,i)=>z.add('covers/'+i+'.jpg',k.buf));
+    const d=new Date,p=n=>String(n).padStart(2,'0');bakF=new File([z.end()],'輕小說書架備份-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.zip',{type:'application/zip'});bakAt=t0;
+    sheet('備份檔準備好了','<p>'+S.length+' 部作品、'+V.length+' 卷'+(imgs.length?'、'+imgs.length+' 張插圖':'')+'，共 '+size(bakF.size)+'。</p><p class="soft">按下後選「儲存到檔案」，放在 iCloud 雲碟最安全。裡面有小說內文，請自己留著就好。</p><button class="main" data-a="bakSave">儲存備份檔</button>')
+  }catch(e){b.disabled=false;b.textContent='備份：存成一個檔案';toast('備份沒有成功，手機空間或記憶體可能不足')}}
+async function bakSave(){const f=bakF;if(!f)return;
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;return bakDown(f)}bakDone()}else bakDown(f)}
+function bakDown(f){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);bakDone()}
+async function bakDone(){bk={id:'backup',at:bakAt};await put('kv',bk).catch(()=>{});bakF=null;if(dlg.open)dlg.close();if(R.v==='shelf')shelf();toast('已備份整個書架')}
+async function keepInfo(){const e=$('keep');if(!e)return;const s=navigator.storage,ok=await s?.persisted?.().catch(()=>null),q=await s?.estimate?.().catch(()=>null);if(!$('keep'))return;
+  e.innerHTML='<div class="st"><span>上次備份</span><b>'+(bk.at?new Date(bk.at).toLocaleDateString('zh-TW'):'還沒有')+'</b></div><div class="st"><span>永久保存</span><b>'+(!idb?'無法存檔':ok==null?'這個系統查不到':ok?'已取得':'還沒取得')+'</b></div>'+(q?.usage?'<div class="st"><span>使用空間</span><b>約 '+size(q.usage)+'</b></div>':'')+
+    (ok===false&&idb?'<p class="soft">'+(ios&&!alone?'在 Safari 裡看，一陣子沒打開就可能被清掉。請加到主畫面，從圖示打開。':'還沒取得時，手機空間很滿才可能被清掉。')+'</p><button class="alt" data-a="persist">申請永久保存</button>':'')}
+/* 完整還原：同一卷以比較新的進度為準，手機裡其他的書不動 */
+let rz=null;const okId=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x);
+async function restoreZip(f){let z,d;try{z=await unzip(f);d=JSON.parse(new TextDecoder().decode(await z.read('backup.json')))}catch{}
+  if(d?.app!=='novel-reader'||!Array.isArray(d.series)||!Array.isArray(d.vols))return toast('這不是這個書架的備份檔，或檔案不完整');
+  d.series=d.series.filter(s=>okId(s.id));d.vols=d.vols.filter(v=>okId(v.id)&&d.series.some(s=>s.id===v.sid)&&Array.isArray(v.ch)&&v.ch.length&&v.ch.every(c=>okId(c.id)));rz={z,d};
+  sheet('還原這份備份？','<p>'+new Date(d.at).toLocaleDateString('zh-TW')+' 的備份：'+d.series.length+' 部作品、'+d.vols.length+' 卷'+(d.imgs?.length?'、'+d.imgs.length+' 張插圖':'')+'。</p><p class="soft">書架上已有的同一卷，會保留讀得比較新的那一份。其他的書不會被刪掉。</p><button class="main" data-a="restoreYes">開始還原</button>')}
+async function restoreYes(b){const{z,d}=rz;b.disabled=true;b.textContent='還原中，請不要關閉…';flush();let n=0,bad=0;const sm={},vm={},mine=new Set;
+  const rd=async f=>JSON.parse(new TextDecoder().decode(await z.read(f)));
+  try{
+    for(const s of d.series){const o=S.find(x=>x.id===s.id)||S.find(x=>x.name===s.name);sm[s.id]=o?.id||s.id;if(!o)await put('series',s)}
+    for(const v of d.vols){const o=V.find(x=>x.id===v.id)||V.find(x=>x.sid===sm[v.sid]&&x.name===v.name),id=o?.id||v.id;let ch;try{ch=await rd('texts/'+v.id+'.json')}catch{bad++;continue}
+      vm[v.id]=id;n++;
+      if(o&&(o.read||0)>(v.read||0)){mine.add(v.id);const has=new Set(o.ch.map(c=>c.id)),same=o.ch.length===v.ch.length&&o.ch.every((c,i)=>c.id===v.ch[i].id);if(same)for(const m of v.marks||[])if(has.has(m.c)&&!o.marks.some(k=>k.c===m.c&&k.p===m.p))o.marks.push(m);await put('vols',o);continue}
+      await put('texts',{id,ch});await put('vols',{...v,id,sid:o?.sid||sm[v.sid],pos:v.pos||{},marks:v.marks||[]})}
+    const got=new Set((await all('imgs')).map(m=>m.id));
+    for(const m of d.imgs||[]){const vid=vm[m.vid],id=vid+'/'+ +m.n;if(!vid||mine.has(m.vid)&&got.has(id))continue;try{await put('imgs',{id,vid,n:+m.n,type:/^image\/[\w.+-]+$/.test(m.type)?m.type:'image/jpeg',buf:await z.read(m.f)})}catch{bad++}}
+    for(const c of d.covers||[]){const id=vm[c.id]||sm[c.id];if(!id||C[id])continue;try{await put('kv',{id:'cover/'+id,buf:await z.read(c.f)})}catch{bad++}}
+    for(const k in st)if(d.style&&typeof d.style[k]===typeof st[k])st[k]=d.style[k];
+    await navigator.storage?.persist?.().catch(()=>{});if(d.at>(bk.at||0))await put('kv',{id:'backup',at:d.at});rz=T=null;applyStyle();await load();dlg.close();fwd=[];await go({v:'shelf'});toast('已還原 '+n+' 卷'+(bad?'，'+bad+' 個項目讀不出來':''))
+  }catch(e){await load().catch(()=>{});dlg.close();if(R.v==='shelf')shelf();toast('還原到一半失敗，手機空間可能不足。清出空間後可以再還原一次')}}
+async function restoreBak(f){if(new Uint8Array(await f.slice(0,2).arrayBuffer()).join()==='80,75')return restoreZip(f);let d;try{d=JSON.parse(await f.text())}catch{}if(d?.app!=='novel-reader'||!Array.isArray(d.vols))return toast('這不是這個書架的備份檔');let n=0;const pend=[];
   for(const b of d.vols){const s=S.find(s=>s.name===b.s),v=s&&V.find(v=>v.sid===s.id&&v.name===b.name);if(!v){pend.push(b);continue}Object.assign(v,{pos:b.pos||{},marks:b.marks||[],last:v.ch.some(c=>c.id===b.last)?b.last:v.last,read:b.read||0});await put('vols',v);n++}
   await put('kv',{id:'pending',v:pend});for(const k in st)if(d.style&&typeof d.style[k]===typeof st[k])st[k]=d.style[k];applyStyle();shelf();toast('已還原 '+n+' 卷'+(pend.length?'，另外 '+pend.length+' 卷會在匯入時套用':''))}
 const redraw=()=>R.v==='ser'?series(R.id):R.v==='vol'?volume(R.id):shelf();
@@ -342,10 +392,12 @@ const act={
     sheet(v?v.name:S.find(s=>s.id===R.id).name,'<div class="menu">'+l.map(([a,n])=>'<button class="row" data-m data-a="'+a+'"><span>'+n+'</span></button>').join('')+'</div>')},
   clr:()=>sheet('清除這一卷的閱讀進度？','<p>這一卷會變回還沒開始讀，每一章的位置都會清掉。小說和書籤會保留。</p><button class="main" data-a="clrYes">清除進度</button>'),
   clrYes:async()=>{const v=vol();dirty=null;v.pos={};v.last=null;v.read=0;await put('vols',v);dlg.close();volume(v.id);toast('已清除閱讀進度')},
-  bak:()=>sheet('備份與還原','<p>換手機，或書架不小心被清掉時，可以用備份找回讀到哪裡。</p><p class="soft">備份檔裡有閱讀位置、書籤和顯示設定，沒有小說內文、插圖和封面，所以 txt 原檔也要留著。</p><button class="main" data-a="backup">備份：存成檔案</button><button class="alt" data-a="restore">還原：讀取備份檔</button><p class="soft">還原前請先匯入同一本 txt，作品名稱和卷名要一樣。</p>'),shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
+  bak:()=>{sheet('備份與還原','<p>把整個書架存成一個檔案，包括小說、插圖、封面、進度、書籤和顯示設定。換手機或資料不見時，可以一次放回來。</p><div id="keep"></div><button class="main" data-a="backup">備份：存成一個檔案</button><button class="alt" data-a="restore">還原：讀取備份檔</button><p class="soft">以前只有進度的舊備份檔也可以還原，但要先匯入同一本 txt。</p>');keepInfo()},
+  bakSave,restoreYes,later:async()=>{bk={...bk,id:'backup',snooze:Date.now()+7*864e5};await put('kv',bk).catch(()=>{});shelf()},
+  persist:async()=>{const ok=await navigator.storage.persist().catch(()=>false);toast(ok?'已取得永久保存':'手機這次沒有同意，之後可以再試');keepInfo()},shelf:()=>go({v:'shelf'},1),ser:b=>go({v:'ser',id:b.dataset.id},R.v==='vol'),vol:b=>{tab='ch';go({v:'vol',id:b.dataset.id})},
   import:()=>$('pick').click(),imgs:()=>$('pickImg').click(),restore:()=>$('pickBak').click(),backup,search:searchSheet,style:styleSheet,doImport,
   cont:b=>{const v=V.find(v=>v.id===b.dataset.id);go({v:'read',id:v.id,c:v.last||v.ch[0].id,exact:1})},ch:b=>go({v:'read',id:R.id,c:b.dataset.id}),
-  toc:()=>{tab='ch';go({v:'vol',id:R.id},1)},next:()=>step(1),prev:()=>step(-1),tab:b=>{tab=b.dataset.id;volume(R.id)},
+  toc:()=>{tab='ch';go({v:'vol',id:R.id},1)},next:()=>step(1),nextVol,prev:()=>step(-1),tab:b=>{tab=b.dataset.id;volume(R.id)},
   mark:()=>{const e=topPara(70);if(!e)return;const v=vol(),p=+e.dataset.i,i=v.marks.findIndex(m=>m.c===R.c&&m.p===p);if(i>=0){v.marks.splice(i,1);toast('已移除書籤')}else{v.marks.push({c:R.c,p,s:(e.textContent||'插圖').slice(0,42)});toast('已在這一段加入書籤')}save();flush();markState()},
   mk:b=>{const k=vol().marks[b.dataset.id];go({v:'read',id:R.id,c:k.c,p:k.p,hl:1})},mkdel:b=>{const v=vol();v.marks.splice(b.dataset.id,1);save();flush();volume(v.id)},
   hit:b=>{const h=hits[b.dataset.id];dlg.close();go({v:'read',id:h.id,c:h.c,p:h.p,hl:1})},
@@ -389,7 +441,7 @@ document.addEventListener('click',e=>{if(Date.now()-swAt<350){e.preventDefault()
 document.addEventListener('keydown',e=>{if(R.v!=='read'||dlg.open)return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 addEventListener('resize',()=>{if(R.v==='read'&&ready){const p=vol()?.pos[R.c];if(p)restore(p)}});
 /* ---------- 啟動 ---------- */
-async function start(){applyStyle();idb=await openDB();try{await load()}catch{idb=null;await load()}shelf()}
+async function start(){applyStyle();idb=await openDB();try{await load()}catch{idb=null;await load()}shelf();if(V.length&&(alone||!ios))navigator.storage?.persist?.().catch(()=>{})}
 start();
 /* 離線：把程式存進手機，並在背景檢查新版 */
 if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.controller,say=t=>{off=t;document.querySelectorAll('[data-off]').forEach(e=>e.textContent=t)};

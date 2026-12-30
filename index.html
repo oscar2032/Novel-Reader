@@ -215,6 +215,8 @@ const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==nul
   for(const v of V)if(isGal(v.ch.find(c=>c.id===v.last)))v.last=v.ch.filter(c=>!isGal(c)&&v.pos[c.id]).at(-1)?.id||null;
   Object.values(C).forEach(URL.revokeObjectURL);C={};const kv=await all('kv');bk=kv.find(k=>k.id==='backup')||{};for(const k of kv)if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
 const rank=v=>v.ord??v.num??1e6;
+/* 特典、番外：只在目錄裡收合，閱讀順序不變 */
+const isExtra=(v,c)=>/^(特典|番外)/.test(c.t)||v.num!=null&&/^[^\s《]{1,16}特典(?=[\s「『《]|$)/.test(c.t);
 const isGal=c=>!!c&&(c.v||/^插[圖图]$/.test(c.t));
 /* 閱讀順序：彩頁 → 正文 → 插圖。彩頁和插圖不算閱讀進度 */
 const seq=v=>{const l=IM[v.id]||[],g=v.ch.filter(isGal);return[...(l.some(n=>n<=v.front)?[{id:'@front',t:'彩頁',v:1}]:[]),...v.ch.filter(c=>!isGal(c)),...(g.length?g:l.length?[{id:'@all',t:'插圖',v:1}]:[])]};
@@ -269,11 +271,11 @@ function series(id){drawBar();const s=S.find(x=>x.id===id);if(!s)return go({v:'s
   volsOf(id).map(v=>'<button class="row" data-a="vol" data-id="'+v.id+'">'+volCover(v)+'<span class="gr"><b>'+esc(v.name)+'</b>'+(v.last?'<br><small>'+esc(chName(v,v.last))+'</small><span class="bar" style="display:block"><i style="width:'+pct(v)+'%"></i></span>':'')+'</span><small>'+(v.last?pct(v)+'%':v.ch.length+' 章')+'</small></button>').join('')}
 function volume(id){drawBar();const v=V.find(x=>x.id===id);if(!v)return go({v:'shelf'});const s=S.find(x=>x.id===v.sid);
   const row=c=>'<button class="row'+(c.id===v.last?' now':'')+'" data-a="ch" data-id="'+c.id+'"><span>'+esc(c.t)+'</span><small>'+(c.id===v.last?'讀到這裡':isGal(c)&&IM[v.id]?(c.id==='@front'?IM[v.id].filter(n=>n<=v.front):IM[v.id]).length+' 張':'')+'</small></button>';
-  const q=seq(v),fr=q.filter(c=>c.id==='@front'),ga=q.filter(c=>isGal(c)&&c.id!=='@front'),m=q.filter(c=>!isGal(c)),marks=v.marks||[];
+  const q=seq(v),fr=q.filter(c=>c.id==='@front'),ga=q.filter(c=>isGal(c)&&c.id!=='@front'),tx=q.filter(c=>!isGal(c)),ex=tx.filter(c=>isExtra(v,c)),x=ex.length<tx.length?ex:[],m=tx.filter(c=>!x.includes(c)),marks=v.marks||[];
   view.innerHTML='<button class="back" data-a="ser" data-id="'+v.sid+'">‹ '+esc(s?.name)+'</button><div class="head">'+volCover(v)+'<h1>'+esc(v.name)+'</h1></div>'+
   '<button class="main" style="width:100%" data-a="cont" data-id="'+v.id+'">'+(v.last?'繼續讀：'+esc(chName(v,v.last)):'開始閱讀')+'</button>'+
   '<div class="seg" style="margin-top:14px"><button data-a="tab" data-id="ch" aria-pressed="'+(tab==='ch')+'">章節</button><button data-a="tab" data-id="mk" aria-pressed="'+(tab==='mk')+'">書籤 '+marks.length+'</button></div>'+
-  (tab==='ch'?[...fr,...m].map(row).join('')+ga.map(row).join(''):
+  (tab==='ch'?[...fr,...m].map(row).join('')+(x.length?'<details '+(x.some(c=>c.id===v.last)?'open':'')+'><summary>特典・番外（'+x.length+'）</summary>'+x.map(row).join('')+'</details>':'')+ga.map(row).join(''):
    marks.length?marks.map((k,i)=>'<div class="ed"><button class="row" style="border:0" data-a="mk" data-id="'+i+'"><span>'+esc(k.s)+'<br><small>'+esc(chName(v,k.c))+'</small></span></button><button data-a="mkdel" data-id="'+i+'">刪除</button></div>').join(''):'<p class="soft" style="padding:20px 4px">還沒有書籤。閱讀時點一下畫面，再按右上角的「書籤」。</p>')}
 /* ---------- 閱讀 ---------- */
 let urls=[],cut=false,ready=false;

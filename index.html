@@ -118,7 +118,7 @@ const toNum=s=>{s=s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-
   const d={零:0,〇:0,一:1,二:2,兩:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};let t=0,n=0;
   for(const c of s){if(c in d)n=d[c];else if(c in u){t+=(n||1)*u[c];n=0}}return t+n};
 const NUMS='['+NUM+']+(?:[.．點点]['+NUM+']+)?';
-const VOL=new RegExp('^第\\s*('+NUMS+')\\s*[卷部集冊册](?![分])');
+const VOL=new RegExp('^第\\s*('+NUMS+')\\s*[卷捲部集冊册](?![分])');
 const CH=new RegExp('^(第\\s*['+NUM+']+\\s*[章話话回節节幕]|序[章幕言曲]?(?=$|[\\s　：:])|楔子|前言|終[章幕]|终[章幕]|尾[聲声]|[後后][記记]|幕[間间]|[間间]章|特典|番外|短篇[集篇編编]*(?=$|[\\s　0-9０-９一二三四五六七八九十])|外[傳传](?=$|\\s)|插[圖图](?=$|\\s)|目[錄录]$|chapter\\s*\\d+|prologue|epilogue|[0-9０-９]{1,3}$)','i');
 /* 不屬於某一卷的短篇集、番外集 */
 const SIDE=/^(短篇|番外|外[傳传]|特典)([集篇編编卷]|小[說说])*\s*[0-9０-９一二三四五六七八九十]*$/;
@@ -162,8 +162,8 @@ function parse(text,fname){
   const vols=[];let cur=null;const first=s=>s.h.split(' ')[0],cnt={};
   sec.forEach(s=>{if(s.h)cnt[first(s)]=(cnt[first(s)]||0)+1});
   const open=(name,num)=>{cur=vols.find(v=>v.name===name);if(!cur)vols.push(cur={name,num,ch:[]})};
-  const fv=base.match(new RegExp('第\\s*('+NUMS+')\\s*[卷部集冊册]'));
-  const dflt=()=>open(fv?fv[0].replace(/\s/g,''):base||'全一卷',fv?toNum(fv[1]):null);
+  const fv=base.match(new RegExp('第\\s*('+NUMS+')\\s*[卷捲部集冊册]'));
+  const dflt=()=>open(fv?fv[0].replace(/\s/g,'').replace('捲','卷'):base||'全一卷',fv?toNum(fv[1]):null);
   /* 每個標題前面都帶卷名（第三卷 第一章…）時，「短篇 第一話」也是一卷 */
   const pre=sec.filter(s=>VOL.test(s.h)&&s.h.replace(VOL,'').trim()).length>sec.length*.5;
   const side=n=>{if(cur?.side===n)return;let k=n,i=2;while(vols.some(v=>v.name===k))k=n+' '+i++;open(k,null);cur.side=n};
@@ -172,7 +172,7 @@ function parse(text,fname){
     /* 單獨一行的「短篇集」，底下沒有內文、接著是章節 */
     if(!m&&vols.length&&SIDE.test(s.h)&&len(s)<30&&sec[i+1]&&!VOL.test(sec[i+1].h)){side(s.h);continue}
     if(!m&&pre&&vols.length&&s.h.includes(' ')&&SIDE.test(first(s))){side(first(s));cur.ch.push({t:s.h.slice(first(s).length).trim(),p:s.p});continue}
-    if(m){open(m[0].replace(/\s/g,''),toNum(m[1]));t=s.h.slice(m[0].length).trim()}
+    if(m){open(m[0].replace(/\s/g,'').replace('捲','卷'),toNum(m[1]));t=s.h.slice(m[0].length).trim()}
     else if(A&&s.h.includes(' ')&&cnt[first(s)]>1&&!CH.test(s.h)&&vols.length){open(first(s),null);t=s.h.slice(first(s).length).trim()}
     else if(!cur)dflt();
     cur.ch.push({t,p:s.p});
@@ -185,12 +185,12 @@ function parse(text,fname){
     if(v.ch.length>1&&w.every(x=>x.length>1&&x[0]===w[0][0])&&!CH.test(v.ch[0].t)){v.name+=' '+w[0][0];v.ch.forEach(c=>c.t=c.t.slice(w[0][0].length).trim())}
     /* 沒有標題或單章過長：依字數切 */
     if(v.ch.length===1&&len(v.ch[0])>12000){const o=[];let n=1e9;for(const x of v.ch[0].p){if(n>=8000){o.push({t:'第 '+(o.length+1)+' 段',p:[]});n=0}o.at(-1).p.push(x);n+=x.length}v.ch=o;v.auto=true}
-    v.ch=v.ch.map((c,i)=>{const sp=/^(特典|番外)(篇)?[\s：:]/.test(c.t);return{id:'c'+i,g:sp?1:0,t:tidy(sp?c.t.replace(/^(特典|番外)(篇)?[\s：:]+/,''):c.t)||(i?'第 '+(i+1)+' 段':'卷首'),n:len(c),p:c.p}});
+    v.ch=v.ch.map((c,i)=>{const sp=/^(特典|番外)(篇)?[\s：:]/.test(c.t);return{id:'c'+i,g:sp||v.num!=null&&/^[^\s《]{1,16}特典(?=[\s「『《]|$)/.test(c.t)?1:0,t:tidy(sp?c.t.replace(/^(特典|番外)(篇)?[\s：:]+/,''):c.t)||(i?'第 '+(i+1)+' 段':'卷首'),n:len(c),p:c.p}});
     if(v.ch.every(c=>c.g))v.ch.forEach(c=>c.g=0);delete v.side;
   }
   /* 沒有編號的卷，排在檔案裡前一卷的後面 */
   let ln=null,k=0;vols.forEach((v,i)=>{if(v.num!=null){ln=v.num;k=0}else if(vols.length>1){if(ln!=null)v.ord=+(ln+.1+k++*.01).toFixed(2);else{const n=vols.slice(i).find(x=>x.num!=null);if(n)v.ord=+(n.num-.5+k++*.01).toFixed(2)}}});
-  const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百.．點点]+\s*[卷部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
+  const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百.．點点]+\s*[卷捲部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
   return{vols:vols.filter(v=>v.ch.length),guess:book||(/^(第.*|全[集本卷]|\d+)$/.test(guess)?'':guess)};
 }
 </script>
@@ -334,8 +334,8 @@ async function doImport(btn){
   try{
     if(!sid){sid=uid();await put('series',{id:sid,name,at:Date.now()})}
     const sn=S.find(s=>s.id===sid)?.name||name,pend=(await get('kv','pending'))?.v||[];let k=0;
-    for(const v of pickd){const o=V.find(x=>x.sid===sid&&x.name===v.name),id=o?.id||uid(),b=pend.find(p=>p.s===sn&&p.name===v.name);
-      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0,...(o?.art!=null?{art:o.art,tone:o.tone}:{}),...(o?.front!=null?{front:o.front}:{}),...((o?.ord??v.ord)!=null?{ord:o?.ord??v.ord}:{})};
+    for(const v of pickd){const same=n=>n===v.name||n.replace('捲','卷')===v.name,o=V.find(x=>x.sid===sid&&same(x.name)),id=o?.id||uid(),b=pend.find(p=>p.s===sn&&same(p.name));
+      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0,...(o?.art!=null?{art:o.art,tone:o.tone}:{}),...(o?.front!=null?{front:o.front}:{}),...((o?.ord??v.ord)!=null&&!(o?.num==null&&v.num!=null)?{ord:o?.ord??v.ord}:{})};
       await put('texts',{id,ch:Object.fromEntries(v.ch.map(c=>[c.id,c.p]))});await put('vols',rec)}
     navigator.storage?.persist?.().catch(()=>{});T=null;await load();dlg.close();Q=[];
     toast('已放上書架：'+pickd.length+' 卷');pickd.length===1?go({v:'vol',id:V.find(v=>v.sid===sid&&v.name===pickd[0].name).id}):go({v:'ser',id:sid});
@@ -352,7 +352,7 @@ async function thumb(buf,type){const u=URL.createObjectURL(new Blob([buf],{type}
   return{w,h,color:n/(d.length/16)>.05,th:c.toDataURL('image/jpeg',.8)}}finally{URL.revokeObjectURL(u);m.src=''}}
 const byName=l=>l.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
 const isPic=k=>PIC.test(k)&&!/(^|\/)(__MACOSX\/|\.)/.test(k);
-const findVol=(sid,n)=>{n=n.normalize('NFC').trim();const l=volsOf(sid),m=n.match(VOLIN),sd=/短篇|番外|外[傳传]/;return l.find(v=>v.name===n)||(m&&!sd.test(n)?l.find(v=>v.num===toNum(m[1])):l.find(v=>v.num==null&&n.length>1&&(v.name.startsWith(n)||n.startsWith(v.name))))};
+const findVol=(sid,n)=>{n=n.normalize('NFC').trim();const l=volsOf(sid),m=n.match(VOLIN),sd=/短篇|番外|外[傳传]/;return l.find(v=>v.name===n)||(m&&!sd.test(n)?l.find(v=>v.num===toNum(m[1])):(l=>l.length===1?l[0]:null)(l.filter(v=>v.num==null&&n.length>1&&(v.name.includes(n)||n.includes(v.name)))))};
 /* zip 裡用資料夾分卷時，分出每一卷的圖；no 是對不到卷的資料夾 */
 function byFolder(z,sid){const g=new Map,no=new Map,add=(m,k,f)=>m.set(k,[...(m.get(k)||[]),f]);for(const k of z.names)if(isPic(k)){const d=k.split('/').slice(0,-1).reverse(),v=d.map(x=>findVol(sid,x)).find(Boolean);v?add(g,v.id,k):add(no,d[0]||'',k)}return{g,no}}
 async function addImgs(fs,only){const v=vol();
@@ -375,7 +375,7 @@ async function addImgs(fs,only){const v=vol();
   L.forEach((o,i)=>o.n=own?ns[i]:i+1);const note=[only?.say,small?'略過 '+small+' 張太小的圖':'',bad?bad+' 張讀不出來':''].filter(Boolean).join('，');
   const zn=!only&&fs.length===1&&/\.zip$/i.test(fs[0].name)?fs[0].name.normalize('NFC').match(VOLIN):null;
   await openPics(v,own?[...(await oldPics(v)).filter(o=>!L.some(x=>x.n===o.n)),...L]:L,{own,fresh:true,note,odd:zn&&v.num!=null&&toNum(zn[1])!==v.num?fs[0].name:''})}
-const VOLIN=new RegExp('第\\s*('+NUMS+')\\s*[卷部集冊册]');
+const VOLIN=new RegExp('第\\s*('+NUMS+')\\s*[卷捲部集冊册]');
 async function oldPics(v){const o=[];for(const n of IM[v.id]||[]){const m=await get('imgs',v.id+'/'+n);if(m)try{o.push({n,type:m.type,buf:m.buf,...await thumb(m.buf,m.type)})}catch{o.push({n,type:m.type,buf:m.buf,w:3,h:4,th:''})}}return o}
 async function openPics(v,L,o){L.sort((a,b)=>a.n-b.n);const mk=await markNums(v);let front=o.fresh||v.front==null?0:v.front;
   if(o.fresh||v.front==null){if(mk.length)front=mk[0]-1;else for(const x of L){if(!x.color)break;front=x.n}}

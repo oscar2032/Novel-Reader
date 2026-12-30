@@ -114,11 +114,14 @@ mark{background:var(--hit);color:inherit;font-weight:700;border-radius:3px}
 <script>
 /* ---------- 文字解析（純函式，可單獨測試） ---------- */
 const NUM='0-9０-９零〇一二兩两三四五六七八九十百千';
-const toNum=s=>{s=s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(/^\d+$/.test(s))return +s;
+const toNum=s=>{s=s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(/[.．點点]/.test(s)){const[a,b]=s.split(/[.．點点]/);return +(toNum(a)+'.'+[...b].map(c=>toNum(c)).join(''))}if(/^\d+$/.test(s))return +s;
   const d={零:0,〇:0,一:1,二:2,兩:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};let t=0,n=0;
   for(const c of s){if(c in d)n=d[c];else if(c in u){t+=(n||1)*u[c];n=0}}return t+n};
-const VOL=new RegExp('^第\\s*(['+NUM+']+)\\s*[卷部集冊册](?![分])');
-const CH=new RegExp('^(第\\s*['+NUM+']+\\s*[章話话回節节幕]|序[章幕言曲]?(?=$|[\\s　：:])|楔子|前言|終[章幕]|终[章幕]|尾[聲声]|[後后][記记]|幕[間间]|[間间]章|特典|番外|插[圖图](?=$|\\s)|目[錄录]$|chapter\\s*\\d+|prologue|epilogue|[0-9０-９]{1,3}$)','i');
+const NUMS='['+NUM+']+(?:[.．點点]['+NUM+']+)?';
+const VOL=new RegExp('^第\\s*('+NUMS+')\\s*[卷部集冊册](?![分])');
+const CH=new RegExp('^(第\\s*['+NUM+']+\\s*[章話话回節节幕]|序[章幕言曲]?(?=$|[\\s　：:])|楔子|前言|終[章幕]|终[章幕]|尾[聲声]|[後后][記记]|幕[間间]|[間间]章|特典|番外|短篇[集篇編编]*(?=$|[\\s　0-9０-９一二三四五六七八九十])|外[傳传](?=$|\\s)|插[圖图](?=$|\\s)|目[錄录]$|chapter\\s*\\d+|prologue|epilogue|[0-9０-９]{1,3}$)','i');
+/* 不屬於某一卷的短篇集、番外集 */
+const SIDE=/^(短篇|番外|外[傳传]|特典)([集篇編编卷]|小[說说])*\s*[0-9０-９一二三四五六七八九十]*$/;
 const AD=/wenku8|輕小說文庫|轻小说文库|^[◆◇★☆\s]{8,}$/i;
 const COMMON=new Set('的一是不了我在有人這这他她你來来到說说會会要就也沒没和為为上個个，。「」！？、');
 const IMG=/^[（(【\[]?\s*插[圖图]\s*0*(\d+)\s*[）)】\]]?$/;
@@ -159,10 +162,16 @@ function parse(text,fname){
   const vols=[];let cur=null;const first=s=>s.h.split(' ')[0],cnt={};
   sec.forEach(s=>{if(s.h)cnt[first(s)]=(cnt[first(s)]||0)+1});
   const open=(name,num)=>{cur=vols.find(v=>v.name===name);if(!cur)vols.push(cur={name,num,ch:[]})};
-  const fv=base.match(new RegExp('第\\s*(['+NUM+']+)\\s*[卷部集冊册]'));
+  const fv=base.match(new RegExp('第\\s*('+NUMS+')\\s*[卷部集冊册]'));
   const dflt=()=>open(fv?fv[0].replace(/\s/g,''):base||'全一卷',fv?toNum(fv[1]):null);
-  for(const s of sec){
+  /* 每個標題前面都帶卷名（第三卷 第一章…）時，「短篇 第一話」也是一卷 */
+  const pre=sec.filter(s=>VOL.test(s.h)&&s.h.replace(VOL,'').trim()).length>sec.length*.5;
+  const side=n=>{if(cur?.side===n)return;let k=n,i=2;while(vols.some(v=>v.name===k))k=n+' '+i++;open(k,null);cur.side=n};
+  for(const[i,s]of sec.entries()){
     const m=s.h.match(VOL);let t=s.h;
+    /* 單獨一行的「短篇集」，底下沒有內文、接著是章節 */
+    if(!m&&vols.length&&SIDE.test(s.h)&&len(s)<30&&sec[i+1]&&!VOL.test(sec[i+1].h)){side(s.h);continue}
+    if(!m&&pre&&vols.length&&s.h.includes(' ')&&SIDE.test(first(s))){side(first(s));cur.ch.push({t:s.h.slice(first(s).length).trim(),p:s.p});continue}
     if(m){open(m[0].replace(/\s/g,''),toNum(m[1]));t=s.h.slice(m[0].length).trim()}
     else if(A&&s.h.includes(' ')&&cnt[first(s)]>1&&!CH.test(s.h)&&vols.length){open(first(s),null);t=s.h.slice(first(s).length).trim()}
     else if(!cur)dflt();
@@ -177,8 +186,11 @@ function parse(text,fname){
     /* 沒有標題或單章過長：依字數切 */
     if(v.ch.length===1&&len(v.ch[0])>12000){const o=[];let n=1e9;for(const x of v.ch[0].p){if(n>=8000){o.push({t:'第 '+(o.length+1)+' 段',p:[]});n=0}o.at(-1).p.push(x);n+=x.length}v.ch=o;v.auto=true}
     v.ch=v.ch.map((c,i)=>{const sp=/^(特典|番外)(篇)?[\s：:]/.test(c.t);return{id:'c'+i,g:sp?1:0,t:tidy(sp?c.t.replace(/^(特典|番外)(篇)?[\s：:]+/,''):c.t)||(i?'第 '+(i+1)+' 段':'卷首'),n:len(c),p:c.p}});
+    if(v.ch.every(c=>c.g))v.ch.forEach(c=>c.g=0);delete v.side;
   }
-  const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百]+\s*[卷部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
+  /* 沒有編號的卷，排在檔案裡前一卷的後面 */
+  let ln=null,k=0;vols.forEach((v,i)=>{if(v.num!=null){ln=v.num;k=0}else if(vols.length>1){if(ln!=null)v.ord=+(ln+.1+k++*.01).toFixed(2);else{const n=vols.slice(i).find(x=>x.num!=null);if(n)v.ord=+(n.num-.5+k++*.01).toFixed(2)}}});
+  const guess=base.replace(/第\s*[0-9０-９零〇一二兩两三四五六七八九十百.．點点]+\s*[卷部集冊册].*$/,'').replace(/[\s_\-(（]+$/,'').trim();
   return{vols:vols.filter(v=>v.ch.length),guess:book||(/^(第.*|全[集本卷]|\d+)$/.test(guess)?'':guess)};
 }
 </script>
@@ -196,10 +208,11 @@ const put=(s,v)=>idb?tx(s,'readwrite',o=>o.put(v)):Promise.resolve(void mem[s].s
 const del=(s,i)=>idb?tx(s,'readwrite',o=>o.delete(i)):Promise.resolve(void mem[s].delete(i));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let S=[],V=[],IM={};
-const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==null).sort((a,b)=>a.at-b.at)){const n=ART.map((_,i)=>S.filter(x=>x.art===i).length),m=Math.min(...n);s.art=n.indexOf(m);s.tone=m%3;await put('series',s)}V=await all('vols');V.sort((a,b)=>(a.num??1e6)-(b.num??1e6)||a.at-b.at);IM={};for(const k of idb?await tx('imgs','readonly',o=>o.getAllKeys()):[...mem.imgs.keys()]){const j=k.lastIndexOf('/');(IM[k.slice(0,j)]??=[]).push(+k.slice(j+1))}for(const k in IM)IM[k].sort((a,b)=>a-b);
+const load=async()=>{S=await all('series');for(const s of S.filter(s=>s.art==null).sort((a,b)=>a.at-b.at)){const n=ART.map((_,i)=>S.filter(x=>x.art===i).length),m=Math.min(...n);s.art=n.indexOf(m);s.tone=m%3;await put('series',s)}V=await all('vols');V.sort((a,b)=>rank(a)-rank(b)||a.at-b.at);IM={};for(const k of idb?await tx('imgs','readonly',o=>o.getAllKeys()):[...mem.imgs.keys()]){const j=k.lastIndexOf('/');(IM[k.slice(0,j)]??=[]).push(+k.slice(j+1))}for(const k in IM)IM[k].sort((a,b)=>a-b);
   /* 以前打開「插圖」會把進度帶走：改回最後一個讀過的正文章節 */
   for(const v of V)if(isGal(v.ch.find(c=>c.id===v.last)))v.last=v.ch.filter(c=>!isGal(c)&&v.pos[c.id]).at(-1)?.id||null;
   Object.values(C).forEach(URL.revokeObjectURL);C={};const kv=await all('kv');bk=kv.find(k=>k.id==='backup')||{};for(const k of kv)if(k.id.startsWith('cover/'))C[k.id.slice(6)]=URL.createObjectURL(new Blob([k.buf],{type:'image/jpeg'}))};
+const rank=v=>v.ord??v.num??1e6;
 const isGal=c=>!!c&&(c.v||/^插[圖图]$/.test(c.t));
 /* 閱讀順序：彩頁 → 正文 → 插圖。彩頁和插圖不算閱讀進度 */
 const seq=v=>{const l=IM[v.id]||[],g=v.ch.filter(isGal);return[...(l.some(n=>n<=v.front)?[{id:'@front',t:'彩頁',v:1}]:[]),...v.ch.filter(c=>!isGal(c)),...(g.length?g:l.length?[{id:'@all',t:'插圖',v:1}]:[])]};
@@ -322,7 +335,7 @@ async function doImport(btn){
     if(!sid){sid=uid();await put('series',{id:sid,name,at:Date.now()})}
     const sn=S.find(s=>s.id===sid)?.name||name,pend=(await get('kv','pending'))?.v||[];let k=0;
     for(const v of pickd){const o=V.find(x=>x.sid===sid&&x.name===v.name),id=o?.id||uid(),b=pend.find(p=>p.s===sn&&p.name===v.name);
-      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0,...(o?.art!=null?{art:o.art,tone:o.tone}:{}),...(o?.front!=null?{front:o.front}:{})};
+      const ids=new Set(v.ch.map(c=>c.id)),src=o||b||{},rec={id,sid,name:v.name,num:v.num,at:o?.at||Date.now()+k++,ch:v.ch.map(({id,t,g,n})=>({id,t,g,n})),pos:src.pos||{},marks:(src.marks||[]).filter(m=>ids.has(m.c)),last:ids.has(src.last)?src.last:null,read:src.read||0,...(o?.art!=null?{art:o.art,tone:o.tone}:{}),...(o?.front!=null?{front:o.front}:{}),...((o?.ord??v.ord)!=null?{ord:o?.ord??v.ord}:{})};
       await put('texts',{id,ch:Object.fromEntries(v.ch.map(c=>[c.id,c.p]))});await put('vols',rec)}
     navigator.storage?.persist?.().catch(()=>{});T=null;await load();dlg.close();Q=[];
     toast('已放上書架：'+pickd.length+' 卷');pickd.length===1?go({v:'vol',id:V.find(v=>v.sid===sid&&v.name===pickd[0].name).id}):go({v:'ser',id:sid});
@@ -339,26 +352,30 @@ async function thumb(buf,type){const u=URL.createObjectURL(new Blob([buf],{type}
   return{w,h,color:n/(d.length/16)>.05,th:c.toDataURL('image/jpeg',.8)}}finally{URL.revokeObjectURL(u);m.src=''}}
 const byName=l=>l.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
 const isPic=k=>PIC.test(k)&&!/(^|\/)(__MACOSX\/|\.)/.test(k);
-const findVol=(sid,n)=>{n=n.normalize('NFC').trim();const l=volsOf(sid),m=n.match(VOLIN);return l.find(v=>v.name===n)||m&&l.find(v=>v.num===toNum(m[1]))};
-/* zip 裡用資料夾分卷時，分出每一卷的圖 */
-function byFolder(z,sid){const g=new Map,no=new Set;for(const k of z.names)if(isPic(k)){const d=k.split('/').slice(0,-1).reverse(),v=d.map(x=>findVol(sid,x)).find(Boolean);if(v)g.set(v.id,[...(g.get(v.id)||[]),k]);else no.add(d[0]||'')}return{g,no}}
+const findVol=(sid,n)=>{n=n.normalize('NFC').trim();const l=volsOf(sid),m=n.match(VOLIN),sd=/短篇|番外|外[傳传]/;return l.find(v=>v.name===n)||(m&&!sd.test(n)?l.find(v=>v.num===toNum(m[1])):l.find(v=>v.num==null&&n.length>1&&(v.name.startsWith(n)||n.startsWith(v.name))))};
+/* zip 裡用資料夾分卷時，分出每一卷的圖；no 是對不到卷的資料夾 */
+function byFolder(z,sid){const g=new Map,no=new Map,add=(m,k,f)=>m.set(k,[...(m.get(k)||[]),f]);for(const k of z.names)if(isPic(k)){const d=k.split('/').slice(0,-1).reverse(),v=d.map(x=>findVol(sid,x)).find(Boolean);v?add(g,v.id,k):add(no,d[0]||'',k)}return{g,no}}
 async function addImgs(fs,only){const v=vol();
-  if(!only&&fs.length===1&&/\.zip$/i.test(fs[0].name)){let z;try{z=await unzip(fs[0])}catch{}if(z&&byFolder(z,v.sid).g.size>1)return zipIn(fs)}
+  if(!only&&fs.length===1&&/\.zip$/i.test(fs[0].name)){let z;try{z=await unzip(fs[0])}catch{}
+    /* 在某一卷裡匯入：只動這一卷 */
+    if(z&&!z.has('backup.json')){const{g,no}=byFolder(z,v.sid),mine=g.get(v.id),n=g.size+no.size;
+      if(mine)return addImgs(fs,{pick:mine,say:n>1?'zip 裡還有其他 '+(n-1)+' 個資料夾，這次只放'+v.name+'，其他沒有動':''});
+      if(n>1)return askFolder(v,fs[0],[...[...g].map(([id,k])=>[V.find(x=>x.id===id).name,k]),...no])}}
   toast('讀取圖片中…');let raw=[],bad=0;
   for(const f of fs){
     if(/\.zip$/i.test(f.name)){let z;try{z=await unzip(f)}catch{bad++;continue}
       if(z.has('backup.json'))return toast('這是書架的備份檔，請到「備份」裡還原');
-      for(const k of Array.isArray(only)?only:z.names)if(isPic(k))try{raw.push({name:k,type:mime(k),buf:await z.read(k)})}catch{bad++}}
+      for(const k of only?.pick||z.names)if(isPic(k))try{raw.push({name:k,type:mime(k),buf:await z.read(k)})}catch{bad++}}
     else raw.push({name:f.name,type:f.type||mime(f.name),buf:await f.arrayBuffer()})}
   byName(raw);const L=[];let small=0;
   for(const o of raw){try{const t=await thumb(o.buf,o.type);if(t.w<200||t.h<200){small++;continue}L.push({...o,...t})}catch{bad++}}
   if(!L.length)return toast(bad?'圖片讀不出來，請確認 zip 沒有設密碼':'裡面沒有找到圖片');
   /* 檔名本身就是 1–300 的編號時照編號；否則照順序從 1 開始 */
   const ns=L.map(o=>lastNum(o.name)),own=new Set(ns).size===ns.length&&ns.every(n=>n>=1&&n<=300);
-  L.forEach((o,i)=>o.n=own?ns[i]:i+1);const note=[small?'略過 '+small+' 張太小的圖':'',bad?bad+' 張讀不出來':''].filter(Boolean).join('，');
+  L.forEach((o,i)=>o.n=own?ns[i]:i+1);const note=[only?.say,small?'略過 '+small+' 張太小的圖':'',bad?bad+' 張讀不出來':''].filter(Boolean).join('，');
   const zn=!only&&fs.length===1&&/\.zip$/i.test(fs[0].name)?fs[0].name.normalize('NFC').match(VOLIN):null;
   await openPics(v,own?[...(await oldPics(v)).filter(o=>!L.some(x=>x.n===o.n)),...L]:L,{own,fresh:true,note,odd:zn&&v.num!=null&&toNum(zn[1])!==v.num?fs[0].name:''})}
-const VOLIN=new RegExp('第\\s*(['+NUM+']+)\\s*[卷部集冊册]');
+const VOLIN=new RegExp('第\\s*('+NUMS+')\\s*[卷部集冊册]');
 async function oldPics(v){const o=[];for(const n of IM[v.id]||[]){const m=await get('imgs',v.id+'/'+n);if(m)try{o.push({n,type:m.type,buf:m.buf,...await thumb(m.buf,m.type)})}catch{o.push({n,type:m.type,buf:m.buf,w:3,h:4,th:''})}}return o}
 async function openPics(v,L,o){L.sort((a,b)=>a.n-b.n);const mk=await markNums(v);let front=o.fresh||v.front==null?0:v.front;
   if(o.fresh||v.front==null){if(mk.length)front=mk[0]-1;else for(const x of L){if(!x.color)break;front=x.n}}
@@ -373,7 +390,9 @@ function picSheet(){const v=V.find(v=>v.id===P.vid),y=dlg.open?dlg.scrollTop:0,{
   '<p class="soft">點一張圖可以調整。</p><div class="ths">'+L.map((o,i)=>'<button data-a="picSel" data-id="'+i+'" aria-pressed="'+(o===sel)+'"><img src="'+o.th+'" alt=""><b>'+o.n+'</b> '+tag(o)+'</button>').join('')+'</div>'+
   '<div class="ops">'+(sel?'<div><button class="alt" data-a="picMv" data-id="-1">往前移</button><button class="alt" data-a="picMv" data-id="1">往後移</button><button class="alt bad" data-a="picDel">不要這張</button></div><div style="grid-template-columns:1fr 1fr"><button class="alt" data-a="picCov">'+(sel===P.cov?'不當封面':'當這一卷封面')+'</button><button class="alt" data-a="picFront">'+(sel.n===P.front?'不要彩頁':'彩頁到這張為止')+'</button></div>':'')+
   '<button class="main" data-a="picSave">'+(P.fresh?'放進這一卷'+(ZQ.length?'，接著下一卷':''):'儲存')+'</button>'+(ZQ.length?'<button class="alt" data-a="picSkip">跳過這一卷（後面還有 '+ZQ.length+' 卷）</button>':'')+(P.fresh?'':'<button class="alt" data-a="picAdd">加入其他圖或 zip</button>')+'</div>');dlg.scrollTop=y}
-Object.assign(PX,{picSel:b=>{const o=P.L[b.dataset.id];P.sel=P.sel===o?null:o;picSheet()},
+Object.assign(PX,{zipOne:b=>{const o=ZN[b.dataset.id];dlg.close();return addImgs([o.f],{pick:o.pick})},
+  zipGo:()=>{const add=ZN.map((o,i)=>({f:o.f,pick:o.pick,id:$('zn'+i).value})).filter(o=>o.id),ids=[...ZQ,...add].map(o=>o.id);if(new Set(ids).size<ids.length)return toast('有兩份圖選到同一卷，請改選其中一份');if(!ids.length)return dlg.close();ZQ.push(...add);dlg.close();return runZip()},
+  picSel:b=>{const o=P.L[b.dataset.id];P.sel=P.sel===o?null:o;picSheet()},
   picMv:b=>{const i=P.L.indexOf(P.sel),j=i+ +b.dataset.id,o=P.L[j];if(!o)return;const n=o.n;o.n=P.sel.n;P.sel.n=n;P.L.sort((a,b)=>a.n-b.n);picSheet()},
   /* 照順序編號時，拿掉一張，後面的編號往前補 */
   picDel:()=>{const o=P.sel,n=o.n;P.L=P.L.filter(x=>x!==o);if(P.fresh&&!P.own)P.L.forEach(x=>{if(x.n>n)x.n--});if(P.cov===o)P.cov=null;P.sel=null;if(P.fresh&&!P.own&&!P.mk.length&&n<=P.front)P.front--;picSheet()},
@@ -384,16 +403,24 @@ Object.assign(PX,{picSel:b=>{const o=P.L[b.dataset.id];P.sel=P.sel===o?null:o;pi
       dlg.close();P=null;if(ZQ.length)return nextZip();toast('已放入 '+L.length+' 張插圖');R.v==='read'?chapter({...R,exact:1}):redraw()
     }catch{b.disabled=false;b.textContent='再試一次';toast('存檔失敗，手機空間可能不足')}}});
 /* 從「匯入」選 zip：備份檔就還原，插圖就依檔名找到那一卷 */
-async function zipIn(zs){const sid=R.v==='ser'?R.id:R.v==='vol'?vol().sid:S.length===1?S[0].id:'';toast('讀取中…');ZQ=[];const no=[];
-  for(const f of zs){let z;try{z=await unzip(f)}catch{no.push(f.name);continue}
+let ZN=[];
+function askFolder(v,f,l){ZN=l.map(([n,pick])=>({f,pick,name:n||'沒有放在資料夾裡的圖'}));
+  sheet('要放哪一個資料夾？','<p>這個 zip 裡沒有'+esc(v.name)+'的資料夾。選一個放進'+esc(v.name)+'，其他不會動。</p><div class="menu">'+ZN.map((o,i)=>'<button class="row" data-a="zipOne" data-id="'+i+'"><span>'+esc(o.name)+'</span><small>'+o.pick.length+' 張</small></button>').join('')+'</div>')}
+async function zipIn(zs){const sid=R.v==='ser'?R.id:S.length===1?S[0].id:'';toast('讀取中…');ZQ=[];ZN=[];const bad=[];
+  for(const f of zs){let z;try{z=await unzip(f)}catch{bad.push(f.name);continue}
     if(z.has('backup.json')){if(zs.length===1)return restoreZip(f);continue}
     if(!sid)return toast('請先打開那部作品，再匯入插圖的 zip');
-    const{g,no:rest}=byFolder(z,sid),v=findVol(sid,f.name.replace(/\.zip$/i,''));
-    if(g.size&&(g.size>1||!v)){for(const[id,only]of g)ZQ.push({f,id,only});no.push(...[...rest].filter(Boolean))}
-    else if(v)ZQ.push({f,id:v.id});else no.push(f.name)}
-  ZQ.sort((a,b)=>V.findIndex(v=>v.id===a.id)-V.findIndex(v=>v.id===b.id));
-  if(!ZQ.length)return toast('找不到對應的卷。zip 或裡面的資料夾要用卷名，例如「第五卷」');await nextZip();if(no.length)toast('找不到對應的卷，先略過：'+no.join('、'))}
-async function nextZip(){const z=ZQ.shift();if(!z)return;tab='ch';await go({v:'vol',id:z.id});await addImgs([z.f],z.only||true);if(!dlg.open&&ZQ.length)await nextZip()}
+    if(!z.names.some(isPic)){bad.push(f.name);continue}
+    const{g,no}=byFolder(z,sid),v=findVol(sid,f.name.replace(/\.zip$/i,''));
+    if(g.size&&(g.size>1||!v)){for(const[id,pick]of g)ZQ.push({f,id,pick});for(const[n,pick]of no)ZN.push({f,pick,name:n||f.name+' 裡沒有分資料夾的圖'})}
+    else if(v)ZQ.push({f,id:v.id});
+    else if(no.size>1)for(const[n,pick]of no)ZN.push({f,pick,name:n||f.name+' 裡沒有分資料夾的圖'});
+    else ZN.push({f,name:f.name,pick:[...no.values()][0]})}
+  $('toast').hidden=true;if(bad.length)toast('讀不出來或裡面沒有圖片：'+bad.join('、'));
+  if(!ZN.length)return ZQ.length?runZip():0;
+  const l=volsOf(sid);sheet('這些圖要放進哪一卷？','<p>名稱看不出是哪一卷，請自己選。</p>'+(ZQ.length?'<p class="soft">另外 '+ZQ.length+' 卷已經自動對好，接著會一起處理。</p>':'')+ZN.map((o,i)=>'<label>'+esc(o.name)+'（'+o.pick.length+' 張）<select id="zn'+i+'"><option value="">不要匯入</option>'+l.map(v=>'<option value="'+v.id+'">'+esc(v.name)+(IM[v.id]?'（已有插圖）':'')+'</option>').join('')+'</select></label>').join('')+'<button class="main" data-a="zipGo">下一步</button>')}
+const runZip=()=>{ZQ.sort((a,b)=>V.findIndex(v=>v.id===a.id)-V.findIndex(v=>v.id===b.id));return nextZip()};
+async function nextZip(){const z=ZQ.shift();if(!z)return;tab='ch';await go({v:'vol',id:z.id});await addImgs([z.f],{pick:z.pick});if(!dlg.open&&ZQ.length)await nextZip()}
 /* ---------- 搜尋 ---------- */
 function searchSheet(){sheet(R.v==='shelf'?'在所有作品中搜尋':R.v==='ser'?'在作品中搜尋':'在這一卷中搜尋','<form id="sf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input type="search" id="sq" placeholder="輸入要找的文字" aria-label="搜尋文字"><button class="main">搜尋</button></form><div id="sr"></div>');$('sq').focus()}
 let hits=[];
@@ -474,7 +501,7 @@ const act={
     sheet('更換封面','<button class="main" data-a="covPick">從手機選圖片</button>'+(C[R.id]?'<button class="alt bad" data-a="covDel">移除我的圖片</button>':'')+'<p class="soft">'+(v?'或選一張內建插圖，只套用到這一卷。':'或選一張內建插圖。各卷會用同一種圖、不同顏色。')+'</p><div class="arts">'+ART.map(([k,n],i)=>'<h3>'+n+'</h3>'+[0,1,2].map(j=>'<button data-a="artSet" data-id="'+i+'-'+j+'" aria-label="'+n+' '+(j+1)+'" aria-pressed="'+(a===i&&t===j)+'">'+pic(artSrc(i,j))+'</button>').join('')).join('')+'</div>')},
   artSet:async b=>{const[a,t]=b.dataset.id.split('-').map(Number),v=R.v==='vol'&&vol(),o=v||S.find(s=>s.id===R.id);o.art=a;o.tone=t;if(!v)o.fix=true;await put(v?'vols':'series',o);await del('kv','cover/'+R.id);await load();dlg.close();redraw();toast('已更換封面')},
   covPick:()=>{dlg.close();$('pickCov').click()},covDel:async()=>{await del('kv','cover/'+R.id);await load();dlg.close();redraw()},
-  menu:()=>{const v=R.v==='vol'&&vol(),l=[['cover','更換封面'],...(v?[['editCh','整理章節'],...(v.last?[['clr','清除閱讀進度']]:[]),['editVol','改名或刪除']]:[['editSer','改名或刪除']])];
+  menu:()=>{const v=R.v==='vol'&&vol(),l=[['cover','更換封面'],...(v?[['editCh','整理章節'],...(v.last?[['clr','清除閱讀進度']]:[]),['editVol','改名、排序或刪除']]:[['editSer','改名或刪除']])];
     sheet(v?v.name:S.find(s=>s.id===R.id).name,'<div class="menu">'+l.map(([a,n])=>'<button class="row" data-m data-a="'+a+'"><span>'+n+'</span></button>').join('')+'</div>')},
   clr:()=>sheet('清除這一卷的閱讀進度？','<p>這一卷會變回還沒開始讀，每一章的位置都會清掉。小說和書籤會保留。</p><button class="main" data-a="clrYes">清除進度</button>'),
   clrYes:async()=>{const v=vol();dirty=null;v.pos={};v.last=null;v.read=0;await put('vols',v);dlg.close();volume(v.id);toast('已清除閱讀進度')},
@@ -495,8 +522,13 @@ const act={
   cutyes:b=>{dlg.close();split(+b.dataset.id)},
   editSer:()=>{const s=S.find(s=>s.id===R.id);sheet('改名或刪除','<label>作品名稱<input type="text" id="en" value="'+esc(s.name)+'"></label><button class="main" data-a="saveSer">儲存</button><button class="alt bad" data-a="ask" data-id="dropSer">刪除整部作品</button>')},
   saveSer:async()=>{const s=S.find(s=>s.id===R.id),n=$('en').value.trim();if(!n)return;s.name=n;await put('series',s);dlg.close();series(s.id)},
-  editVol:()=>{const v=vol();sheet('改名或刪除','<label>卷名<input type="text" id="en" value="'+esc(v.name)+'"></label><label>所屬作品<select id="es">'+S.map(s=>'<option value="'+s.id+'"'+(s.id===v.sid?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><button class="main" data-a="saveVol">儲存</button><button class="alt bad" data-a="ask" data-id="dropVol">刪除這一卷</button>')},
-  saveVol:async()=>{const v=vol(),n=$('en').value.trim();if(!n)return;v.name=n;v.sid=$('es').value;await put('vols',v);dlg.close();volume(v.id)},
+  editVol:()=>{const v=vol();sheet('改名、排序或刪除','<label>卷名<input type="text" id="en" value="'+esc(v.name)+'"></label><label>所屬作品<select id="es">'+S.map(s=>'<option value="'+s.id+'"'+(s.id===v.sid?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><label>排在<select id="eo"><option value="">最前面</option>'+volsOf(v.sid).filter(x=>x!==v).map(x=>'<option value="'+x.id+'"'+(x===volsOf(v.sid)[volsOf(v.sid).indexOf(v)-1]?' selected':'')+'>'+esc(x.name)+' 的後面</option>').join('')+'</select></label><button class="main" data-a="saveVol">儲存</button><button class="alt bad" data-a="ask" data-id="dropVol">刪除這一卷</button>')},
+  saveVol:async()=>{const v=vol(),n=$('en').value.trim();if(!n)return;const was=volsOf(v.sid),i0=was.indexOf(v),to=$('eo').value,sid=$('es').value;v.name=n;
+    if(sid!==v.sid){v.sid=sid;delete v.ord}
+    else if(to!==(was[i0-1]?.id||'')){const l=was.filter(x=>x!==v),j=l.findIndex(x=>x.id===to)+1,top=Math.max(0,...l.filter(x=>rank(x)<1e6).map(rank));
+      let k=0;for(const x of l)if(rank(x)>=1e6){x.ord=+(top+.5+k++*.01).toFixed(2);await put('vols',x)}
+      const a=l[j-1],b=l[j];v.ord=a&&b?(rank(a)+rank(b))/2:a?rank(a)+.5:rank(b)-.5}
+    await put('vols',v);await load();dlg.close();volume(v.id)},
   ask:b=>{b.dataset.a=b.dataset.id;b.textContent='再按一次確定刪除（書籤和進度也會刪掉）'},
   dropVol:async()=>{const v=vol();dirty=null;await delVol(v.id);await load();dlg.close();go(volsOf(v.sid).length?{v:'ser',id:v.sid}:{v:'shelf'})},
   dropSer:async()=>{const id=R.id;dirty=null;for(const v of volsOf(id))await delVol(v.id);await del('kv','cover/'+id);await del('series',id);await load();dlg.close();go({v:'shelf'})}
